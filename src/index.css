@@ -1,0 +1,149 @@
+@import "tailwindcss";
+
+@theme {
+  /* Exact Typography Pairing from JAPA Fanpage 2 Most Recent Posts */
+  --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-editorial: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-script: "Dancing Script", cursive;
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-jp: "Noto Serif JP", serif;
+
+  /* Exact Color Palette from JAPA Fanpage 2 Most Recent Posts */
+  --color-lacquer: #0a0605;
+  --color-espresso: #140d0a;
+  --color-wood-card: #18100c;
+  --color-crimson: #b91c1c;
+  --color-crimson-deep: #991b1b;
+  --color-gold-light: #f7d774;
+  --color-gold-mid: #d49b27;
+  --color-gold-deep: #9e6a0c;
+  --color-cream: #f5f2eb;
+  --color-pale-gold: #fde68a;
+  --color-ink-muted: #b8aa99;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #0a0605;
+    color: #f5f2eb;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #0a0605;
+  }
+}
+
+.font-display {
+  font-family: var(--font-serif);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.font-jp {
+  font-family: var(--font-jp);
+}
+
+.tategaki {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.25em;
+}
+
+/* Signature Metallic Gold Gradient Calligraphic Script (Post #1 "Hương Vị") */
+.text-gold-foil {
+  background: linear-gradient(135deg, #fff1b8 0%, #f7d774 28%, #d49b27 65%, #a87110 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(212, 155, 39, 0.22));
+}
+
+/* Signature Crimson Red Horizontal Gradient Ribbon — Right-Strong (Post #1 "Thưởng Thức Trọn Vẹn") */
+.ribbon-crimson-right {
+  background: linear-gradient(90deg, rgba(139, 14, 18, 0.14) 0%, #9f1519 42%, #c4171d 100%);
+  border-radius: 3px;
+}
+
+/* Signature Crimson Red Horizontal Gradient Ribbon — Left-Solid Fade Right (Post #1 Dish Cards) */
+.ribbon-crimson-left {
+  background: linear-gradient(90deg, #b91c1c 0%, #991b1b 62%, rgba(153, 27, 27, 0.08) 100%);
+  border-radius: 4px 0 0 4px;
+}
+
+/* Signature Brushstroke Crimson Banner (Post #2 "20/11") */
+.ribbon-brush-crimson {
+  background: linear-gradient(90deg, rgba(139, 0, 0, 0) 0%, #991b1b 16%, #b91c1c 50%, #991b1b 84%, rgba(139, 0, 0, 0) 100%);
+}
+
+/* Warm Espresso-Black Wood Lacquer Backdrop */
+.bg-japa-lacquer {
+  background: radial-gradient(circle at 20% 20%, rgba(185, 28, 28, 0.09) 0%, transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(212, 155, 39, 0.08) 0%, transparent 45%),
+    #0a0605;
+}
+
+.bg-japa-wood {
+  background: radial-gradient(circle at 50% 0%, rgba(212, 155, 39, 0.08) 0%, transparent 55%),
+    linear-gradient(180deg, #140d0a 0%, #0d0806 100%);
+}
+
+@keyframes kenBurns {
+  0% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1.09);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurns 22s ease-in-out infinite alternate;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0605;
+}
+::-webkit-scrollbar-thumb {
+  background: #3b281c;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d49b27;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
