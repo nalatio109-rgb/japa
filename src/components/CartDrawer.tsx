@@ -19,11 +19,14 @@ import {
   STANDARD_SHIPPING_FEE,
   formatVND,
 } from '../data/menuData';
+import { validatePromoApi, type PromoItem } from '../services/api';
 
 interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   items: CartItem[];
+  menuItems?: MenuItem[];
+  promoMap?: Record<string, PromoItem>;
   fulfillment: FulfillmentMode;
   onChangeFulfillment: (mode: FulfillmentMode) => void;
   onUpdateQty: (cartItemId: string, delta: number) => void;
@@ -38,6 +41,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   isOpen,
   onClose,
   items,
+  menuItems = MENU_ITEMS,
+  promoMap = PROMO_CODES,
   fulfillment,
   onChangeFulfillment,
   onUpdateQty,
@@ -55,7 +60,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
   let discount = 0;
-  const activePromoObj = appliedPromo ? PROMO_CODES[appliedPromo] : undefined;
+  const activePromoObj = appliedPromo ? promoMap[appliedPromo] : undefined;
   if (activePromoObj && subtotal >= activePromoObj.minOrder) {
     discount =
       activePromoObj.type === 'percent'
@@ -72,11 +77,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   // Smart upsell suggestions (drinks & desserts not yet in cart)
   const inCartIds = new Set(items.map((i) => i.dish.id));
-  const upsells = MENU_ITEMS.filter(
-    (m) => (m.category === 'drinks' || m.id === 'j150') && !inCartIds.has(m.id)
-  ).slice(0, 2);
+  const upsells = menuItems
+    .filter((m) => (m.category === 'drinks' || m.id === 'j150') && !inCartIds.has(m.id))
+    .slice(0, 2);
 
-  const handlePromoApply = (codeToTry: string) => {
+  const handlePromoApply = async (codeToTry: string) => {
     const clean = codeToTry.trim().toUpperCase();
     setPromoInput(clean);
     if (!clean) {
@@ -84,7 +89,22 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       setPromoError('');
       return;
     }
-    const found = PROMO_CODES[clean];
+
+    try {
+      await validatePromoApi(clean, subtotal);
+      setPromoError('');
+      onApplyPromo(clean);
+      return;
+    } catch (err) {
+      // Fallback to local promoMap only if backend is unreachable (network error)
+      const isNetworkErr = err instanceof TypeError;
+      if (!isNetworkErr) {
+        setPromoError(err instanceof Error ? err.message : 'Mã ưu đãi không hợp lệ.');
+        return;
+      }
+    }
+
+    const found = promoMap[clean];
     if (!found) {
       setPromoError('Mã ưu đãi không hợp lệ. Thử JAPA10 hoặc JAPADN.');
       return;

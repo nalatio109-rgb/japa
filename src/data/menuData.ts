@@ -12,6 +12,7 @@ export const JAPA_INFO = {
   phoneHref: 'tel:0357752290',
   zaloUrl: 'https://zalo.me/0357752290',
   facebookUrl: 'https://www.facebook.com/japarestaurantdanang',
+  tiktokUrl: 'https://www.tiktok.com/@japadanang.com',
   messengerUrl: 'https://m.me/japarestaurantdanang',
   email: 'japavn2025@gmail.com',
   website: 'https://japa.vn/',

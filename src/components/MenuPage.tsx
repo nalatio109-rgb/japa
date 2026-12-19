@@ -22,10 +22,13 @@ import {
   MENU_ITEMS,
   ORIGINAL_MENU_PAGES,
   formatVND,
+  type MenuCategory,
 } from '../data/menuData';
 import { SeigaihaCornerWaves } from './FanpageMotifs';
 
 interface MenuPageProps {
+  menuItems?: MenuItem[];
+  menuCategories?: MenuCategory[];
   fulfillment: FulfillmentMode;
   onChangeFulfillment: (mode: FulfillmentMode) => void;
   cartSubtotal: number;
@@ -36,6 +39,8 @@ interface MenuPageProps {
 type TagFilter = 'all' | 'chef' | 'bestseller' | 'premium' | 'vegetarian' | 'gf';
 
 export const MenuPage: React.FC<MenuPageProps> = ({
+  menuItems = MENU_ITEMS,
+  menuCategories = MENU_CATEGORIES,
   fulfillment,
   onChangeFulfillment,
   cartSubtotal,
@@ -65,7 +70,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return MENU_ITEMS.filter((item) => {
+    return menuItems.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (tagFilter !== 'all' && !item.tags.includes(tagFilter)) return false;
       if (q) {
@@ -75,9 +80,9 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       }
       return true;
     });
-  }, [activeCategory, searchQuery, tagFilter]);
+  }, [menuItems, activeCategory, searchQuery, tagFilter]);
 
-  const currentCatMeta = MENU_CATEGORIES.find((c) => c.id === activeCategory);
+  const currentCatMeta = menuCategories.find((c) => c.id === activeCategory);
   const remainingForFreeShip = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
   const freeShipPercent = Math.min(
     100,
@@ -194,7 +199,7 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       <div className="sticky top-[62px] z-30 bg-[#0A0605]/98 backdrop-blur-md border-b border-[#D49B27]/20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
           <div className="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 lg:pb-0 no-scrollbar">
-            {MENU_CATEGORIES.map((cat) => {
+            {menuCategories.map((cat) => {
               const active = activeCategory === cat.id;
               return (
                 <button

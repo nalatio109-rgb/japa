@@ -1,10 +1,18 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "1FTV RomajiMincho";
+  src: url("/font/1FTV-RomajiMincho.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   /* Exact Typography Pairing from JAPA Fanpage 2 Most Recent Posts */
   --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
   --font-editorial: "Playfair Display", "Cormorant Garamond", Georgia, serif;
-  --font-script: "Dancing Script", cursive;
+  --font-script: "1FTV RomajiMincho", "Dancing Script", serif;
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-jp: "Noto Serif JP", serif;
 
@@ -31,7 +39,7 @@
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #0a0605;
   }
 }
@@ -46,6 +54,14 @@
 
 .font-script {
   font-family: var(--font-script);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  word-spacing: 0.08em;
+}
+
+.font-script.text-gold-foil {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.022em #dfb03e;
 }
 
 .font-jp {
@@ -60,11 +76,11 @@
 
 /* Signature Metallic Gold Gradient Calligraphic Script (Post #1 "Hương Vị") */
 .text-gold-foil {
-  background: linear-gradient(135deg, #fff1b8 0%, #f7d774 28%, #d49b27 65%, #a87110 100%);
+  background: linear-gradient(180deg, #fff2bf 0%, #f7d774 32%, #dfb03e 68%, #b8821c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 4px 18px rgba(212, 155, 39, 0.22));
+  filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.55));
 }
 
 /* Signature Crimson Red Horizontal Gradient Ribbon — Right-Strong (Post #1 "Thưởng Thức Trọn Vẹn") */
@@ -122,6 +138,129 @@
 
 .animate-fade-up {
   animation: fadeInUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Luxury Outside-In Hero Entrance Animations */
+@keyframes heroEnterFromLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(-110px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroEnterFromRight {
+  from {
+    opacity: 0;
+    transform: translate3d(110px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroEnterFromBottomRight {
+  from {
+    opacity: 0;
+    transform: translate(36px, 28px);
+  }
+  to {
+    opacity: 0.85;
+    transform: translate(0, 0);
+  }
+}
+
+@keyframes brushStrokeReveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    transform: translateX(0);
+  }
+}
+
+.animate-hero-left {
+  opacity: 0;
+  animation: heroEnterFromLeft 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-right {
+  opacity: 0;
+  animation: heroEnterFromRight 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-hero-corner {
+  opacity: 0;
+  animation: heroEnterFromBottomRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+}
+
+.animate-brush-reveal {
+  opacity: 0;
+  animation: brushStrokeReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Scroll-triggered bottom-to-top reveal */
+.scroll-reveal-up {
+  opacity: 0;
+  transform: translate3d(0, 88px, 0) scale(0.96);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-up.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Scroll-triggered outside-in from left reveal */
+.scroll-reveal-left {
+  opacity: 0;
+  transform: translate3d(-84px, 0, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-left.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Scroll-triggered outside-in from right reveal */
+.scroll-reveal-right {
+  opacity: 0;
+  transform: translate3d(96px, 0, 0);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal-right.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero-corner,
+  .animate-brush-reveal {
+    animation: none;
+    transition: none;
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+  }
 }
 
 /* Custom sleek scrollbar */

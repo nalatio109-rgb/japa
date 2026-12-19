@@ -12,10 +12,22 @@ import type {
 } from './types';
 import {
   FREE_SHIPPING_THRESHOLD,
+  MENU_CATEGORIES,
+  MENU_ITEMS,
   PROMO_CODES,
   STANDARD_SHIPPING_FEE,
   formatVND,
+  type MenuCategory,
 } from './data/menuData';
+import {
+  advanceOrderStatusApi,
+  fetchMenuCategories,
+  fetchMenuItems,
+  fetchOrdersByIdsApi,
+  fetchPromos,
+  fetchReservationsByIdsApi,
+  type PromoItem,
+} from './services/api';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomePage } from './components/HomePage';
@@ -23,6 +35,7 @@ import { MenuPage } from './components/MenuPage';
 import { AboutPage } from './components/AboutPage';
 import { ReservePage } from './components/ReservePage';
 import { OrdersPage } from './components/OrdersPage';
+import { AdminPage } from './components/AdminPage';
 import { DishModal } from './components/DishModal';
 import { CartDrawer } from './components/CartDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
@@ -36,19 +49,117 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+function getInitialPage(): PageRoute {
+  if (typeof window !== 'undefined') {
+    const path = window.location.pathname.replace(/\/+$/, '');
+    if (path === '/admin' || window.location.hash === '#admin') {
+      return 'admin';
+    }
+  }
+  return 'home';
+}
+
 export function App() {
-  const [currentPage, setCurrentPage] = useState<PageRoute>('home');
+  const [currentPage, setCurrentPage] = useState<PageRoute>(getInitialPage);
+
+  const navigateTo = (page: PageRoute) => {
+    setCurrentPage(page);
+    if (typeof window !== 'undefined') {
+      const targetPath = page === 'admin' ? '/admin' : '/';
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const onPopState = () => {
+      setCurrentPage(getInitialPage());
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   const [fulfillment, setFulfillment] = useState<FulfillmentMode>('delivery');
   const [cart, setCart] = useState<CartItem[]>(() => loadJSON('japa_cart', []));
   const [orders, setOrders] = useState<OrderRecord[]>(() => loadJSON('japa_orders', []));
   const [reservations, setReservations] = useState<ReservationRecord[]>(() =>
     loadJSON('japa_reservations', [])
   );
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(MENU_ITEMS);
+  const [menuCategories, setMenuCategories] = useState<MenuCategory[]>(MENU_CATEGORIES);
+  const [promoMap, setPromoMap] = useState<Record<string, PromoItem>>(PROMO_CODES);
   const [appliedPromo, setAppliedPromo] = useState<string>('');
   const [activeDish, setActiveDish] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Hydrate live menu, promos, and saved orders/reservations from backend API
+  useEffect(() => {
+    let active = true;
+
+    fetchMenuCategories()
+      .then((cats) => {
+        if (active && cats.length > 0) setMenuCategories(cats);
+      })
+      .catch(() => {
+        /* fallback to static MENU_CATEGORIES */
+      });
+
+    fetchMenuItems()
+      .then((items) => {
+        if (active && items.length > 0) setMenuItems(items);
+      })
+      .catch(() => {
+        /* fallback to static MENU_ITEMS */
+      });
+
+    fetchPromos()
+      .then((promos) => {
+        if (active && promos.length > 0) {
+          const map: Record<string, PromoItem> = {};
+          promos.forEach((p) => {
+            map[p.code] = p;
+          });
+          setPromoMap(map);
+        }
+      })
+      .catch(() => {
+        /* fallback to static PROMO_CODES */
+      });
+
+    const savedOrders = loadJSON<OrderRecord[]>('japa_orders', []);
+    if (savedOrders.length > 0) {
+      fetchOrdersByIdsApi(savedOrders.map((o) => o.id))
+        .then((remoteOrders) => {
+          if (active && remoteOrders.length > 0) {
+            const remoteMap = new Map(remoteOrders.map((o) => [o.id, o]));
+            setOrders((prev) => prev.map((o) => remoteMap.get(o.id) ?? o));
+          }
+        })
+        .catch(() => {
+          /* keep local orders */
+        });
+    }
+
+    const savedReservations = loadJSON<ReservationRecord[]>('japa_reservations', []);
+    if (savedReservations.length > 0) {
+      fetchReservationsByIdsApi(savedReservations.map((r) => r.id))
+        .then((remoteRes) => {
+          if (active && remoteRes.length > 0) {
+            const remoteMap = new Map(remoteRes.map((r) => [r.id, r]));
+            setReservations((prev) => prev.map((r) => remoteMap.get(r.id) ?? r));
+          }
+        })
+        .catch(() => {
+          /* keep local reservations */
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('japa_cart', JSON.stringify(cart));
@@ -145,7 +256,7 @@ export function App() {
     const sub = cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
 
     let disc = 0;
-    const promo = appliedPromo ? PROMO_CODES[appliedPromo] : undefined;
+    const promo = appliedPromo ? promoMap[appliedPromo] : undefined;
     if (promo && sub >= promo.minOrder) {
       disc = promo.type === 'percent' ? Math.round((sub * promo.value) / 100) : promo.value;
     }
@@ -162,7 +273,7 @@ export function App() {
       shippingFee: ship,
       total: Math.max(0, sub - disc + ship),
     };
-  }, [cart, appliedPromo, fulfillment]);
+  }, [cart, appliedPromo, fulfillment, promoMap]);
 
   const handleCompleteOrder = (order: OrderRecord) => {
     setOrders((prev) => [order, ...prev]);
@@ -174,16 +285,21 @@ export function App() {
     setReservations((prev) => [res, ...prev]);
   };
 
-  const handleAdvanceOrderStatus = (orderId: string) => {
-    const flow: OrderStatus[] = ['received', 'preparing', 'packing', 'delivering', 'completed'];
-    setOrders((prev) =>
-      prev.map((order) => {
-        if (order.id !== orderId) return order;
-        const idx = flow.indexOf(order.status);
-        const nextStatus = flow[Math.min(flow.length - 1, idx + 1)];
-        return { ...order, status: nextStatus };
-      })
-    );
+  const handleAdvanceOrderStatus = async (orderId: string) => {
+    try {
+      const updated = await advanceOrderStatusApi(orderId);
+      setOrders((prev) => prev.map((order) => (order.id === orderId ? updated : order)));
+    } catch {
+      const flow: OrderStatus[] = ['received', 'preparing', 'packing', 'delivering', 'completed'];
+      setOrders((prev) =>
+        prev.map((order) => {
+          if (order.id !== orderId) return order;
+          const idx = flow.indexOf(order.status);
+          const nextStatus = flow[Math.min(flow.length - 1, idx + 1)];
+          return { ...order, status: nextStatus };
+        })
+      );
+    }
   };
 
   const handleReorder = (order: OrderRecord) => {
@@ -193,11 +309,39 @@ export function App() {
     showToast(`Đã đưa lại các món từ đơn #${order.id} vào giỏ hàng`);
   };
 
+  const refreshCatalogFromBackend = () => {
+    fetchMenuCategories()
+      .then((cats) => {
+        if (cats.length > 0) setMenuCategories(cats);
+      })
+      .catch(() => {});
+
+    fetchMenuItems()
+      .then((items) => {
+        if (items.length > 0) setMenuItems(items);
+      })
+      .catch(() => {});
+
+    fetchPromos()
+      .then((promos) => {
+        const map: Record<string, PromoItem> = {};
+        promos.forEach((p) => {
+          map[p.code] = p;
+        });
+        setPromoMap(map);
+      })
+      .catch(() => {});
+  };
+
+  if (currentPage === 'admin') {
+    return <AdminPage onNavigate={navigateTo} onDataChanged={refreshCatalogFromBackend} />;
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-[#0E0D0C] text-[#F5F0E6]">
       <Navbar
         currentPage={currentPage}
-        onNavigate={setCurrentPage}
+        onNavigate={navigateTo}
         cartCount={cartCount}
         cartTotal={total}
         onOpenCart={() => setCartOpen(true)}
@@ -207,13 +351,16 @@ export function App() {
       <main className="flex-1">
         {currentPage === 'home' && (
           <HomePage
-            onNavigate={setCurrentPage}
+            menuItems={menuItems}
+            onNavigate={navigateTo}
             onSelectDish={setActiveDish}
             onQuickAdd={handleQuickAdd}
           />
         )}
         {currentPage === 'menu' && (
           <MenuPage
+            menuItems={menuItems}
+            menuCategories={menuCategories}
             fulfillment={fulfillment}
             onChangeFulfillment={setFulfillment}
             cartSubtotal={subtotal}
@@ -221,11 +368,11 @@ export function App() {
             onQuickAdd={handleQuickAdd}
           />
         )}
-        {currentPage === 'about' && <AboutPage onNavigate={setCurrentPage} />}
+        {currentPage === 'about' && <AboutPage onNavigate={navigateTo} />}
         {currentPage === 'reserve' && (
           <ReservePage
             onConfirmReservation={handleConfirmReservation}
-            onNavigate={setCurrentPage}
+            onNavigate={navigateTo}
           />
         )}
         {currentPage === 'orders' && (
@@ -234,12 +381,12 @@ export function App() {
             reservations={reservations}
             onAdvanceOrderStatus={handleAdvanceOrderStatus}
             onReorder={handleReorder}
-            onNavigate={setCurrentPage}
+            onNavigate={navigateTo}
           />
         )}
       </main>
 
-      <Footer onNavigate={setCurrentPage} />
+      <Footer onNavigate={navigateTo} />
 
       {/* Mobile Floating Cart Bar */}
       {cartCount > 0 && !cartOpen && !checkoutOpen && (
@@ -278,6 +425,8 @@ export function App() {
         isOpen={cartOpen}
         onClose={() => setCartOpen(false)}
         items={cart}
+        menuItems={menuItems}
+        promoMap={promoMap}
         fulfillment={fulfillment}
         onChangeFulfillment={setFulfillment}
         onUpdateQty={handleUpdateQty}

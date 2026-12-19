@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapPin, Phone, Clock, Mail, ArrowRight, Check, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, Clock, Mail, ArrowRight, Check, ExternalLink, Lock } from 'lucide-react';
 import type { PageRoute } from '../types';
 import { JAPA_INFO } from '../data/menuData';
 import { JapaOfficialLogo, SeigaihaCornerWaves } from './FanpageMotifs';
@@ -50,6 +50,15 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 className="inline-flex items-center gap-2 text-xs text-[#FDE68A] border border-[#D49B27]/40 hover:border-[#F7D774] hover:bg-[#D49B27]/10 px-3.5 py-2 bg-[#140D0A] transition-colors"
               >
                 <span>Fanpage Facebook</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={JAPA_INFO.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-xs text-[#FDE68A] border border-[#D49B27]/40 hover:border-[#F7D774] hover:bg-[#D49B27]/10 px-3.5 py-2 bg-[#140D0A] transition-colors"
+              >
+                <span>TikTok JAPA</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
               <a
@@ -161,9 +170,19 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
           <p>
             &copy; {new Date().getFullYear()} {JAPA_INFO.brandName} &mdash; {JAPA_INFO.shortAddress}
           </p>
-          <p className="font-jp tracking-[0.2em] text-[#D49B27]/85">
-            食文化 &mdash; JAPA RESTAURANT JAPANESE CUISINE
-          </p>
+          <div className="flex items-center gap-4">
+            <p className="font-jp tracking-[0.2em] text-[#D49B27]/85">
+              食文化 &mdash; JAPA RESTAURANT JAPANESE CUISINE
+            </p>
+            <button
+              onClick={() => nav('admin')}
+              className="inline-flex items-center gap-1 text-[11px] text-[#7E7163] hover:text-[#F7D774] transition-colors cursor-pointer"
+              title="Đăng nhập cổng quản trị"
+            >
+              <Lock className="w-3 h-3" />
+              <span>Quản trị</span>
+            </button>
+          </div>
         </div>
       </div>
     </footer>

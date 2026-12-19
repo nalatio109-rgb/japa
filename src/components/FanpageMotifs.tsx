@@ -56,6 +56,18 @@ export const GoldKnotDivider: React.FC<{ className?: string }> = ({ className = 
 );
 
 /**
+ * Authentic golden dry-brush calligraphy stroke (transparent PNG) placed beneath the hero script headline.
+ */
+export const GoldBrushSwash: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <img
+    src="/assets/gold-brush-swash.png"
+    alt=""
+    aria-hidden="true"
+    className={`pointer-events-none select-none object-fill ${className}`}
+  />
+);
+
+/**
  * Official Transparent PNG Logo of JAPA Restaurant (from D:\Quản lý website + SEO\JAPA res\assets\logo-japa.png)
  */
 export const JapaOfficialLogo: React.FC<{ className?: string }> = ({ className = 'h-10 sm:h-11' }) => (

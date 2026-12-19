@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { CartItem, FulfillmentMode, OrderRecord, PaymentMethod } from '../types';
 import { JAPA_INFO, buildVietQrUrl, formatVND } from '../data/menuData';
+import { createOrderApi } from '../services/api';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -58,6 +59,8 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('vietqr');
   const [confirmedOrder, setConfirmedOrder] = useState<OrderRecord | null>(null);
   const [qrFallback, setQrFallback] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [pendingCode] = useState(() => `JAPA-${Math.floor(1000 + Math.random() * 9000)}`);
 
   if (!isOpen) return null;
@@ -69,7 +72,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
     setStep(2);
   };
 
-  const handlePlaceOrder = () => {
+  const handlePlaceOrder = async () => {
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+
     const resolvedAddress =
       fulfillment === 'delivery'
         ? address.trim()
@@ -77,30 +84,59 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
           ? `Ăn tại bàn — ${address.trim() || 'JAPA 187 Đường 30/4, Đà Nẵng'}`
           : '187 Đường 30/4, Hải Châu, Đà Nẵng (Tự đến lấy)';
 
-    const newOrder: OrderRecord = {
-      id: pendingCode,
-      createdAt: new Date().toISOString(),
-      fulfillment,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      address: resolvedAddress,
-      deliverySlot: fulfillment === 'dinein' ? 'Phục vụ ngay tại bàn' : deliverySlot,
-      utensils,
-      extraGingerWasabi,
-      orderNote: orderNote.trim(),
-      paymentMethod,
-      items: [...items],
-      subtotal,
-      discount,
-      promoCode: discount > 0 ? promoCode : undefined,
-      shippingFee,
-      total,
-      status: 'preparing',
-    };
+    const resolvedSlot = fulfillment === 'dinein' ? 'Phục vụ ngay tại bàn' : deliverySlot;
 
-    setConfirmedOrder(newOrder);
-    onCompleteOrder(newOrder);
-    setStep(3);
+    try {
+      const serverOrder = await createOrderApi({
+        id: pendingCode,
+        fulfillment,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        address: resolvedAddress,
+        deliverySlot: resolvedSlot,
+        utensils,
+        extraGingerWasabi,
+        orderNote: orderNote.trim(),
+        paymentMethod,
+        promoCode: discount > 0 ? promoCode : undefined,
+        items: [...items],
+      });
+
+      setConfirmedOrder(serverOrder);
+      onCompleteOrder(serverOrder);
+      setStep(3);
+    } catch (err) {
+      if (err instanceof TypeError) {
+        // Backend offline fallback so checkout still completes smoothly
+        const fallbackOrder: OrderRecord = {
+          id: pendingCode,
+          createdAt: new Date().toISOString(),
+          fulfillment,
+          customerName: customerName.trim(),
+          phone: phone.trim(),
+          address: resolvedAddress,
+          deliverySlot: resolvedSlot,
+          utensils,
+          extraGingerWasabi,
+          orderNote: orderNote.trim(),
+          paymentMethod,
+          items: [...items],
+          subtotal,
+          discount,
+          promoCode: discount > 0 ? promoCode : undefined,
+          shippingFee,
+          total,
+          status: 'preparing',
+        };
+        setConfirmedOrder(fallbackOrder);
+        onCompleteOrder(fallbackOrder);
+        setStep(3);
+      } else {
+        setSubmitError(err instanceof Error ? err.message : 'Không thể tạo đơn hàng. Vui lòng thử lại.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleResetAndClose = () => {
@@ -427,6 +463,11 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   Đóng gói chuẩn Nhật &bull; Hotline hỗ trợ {JAPA_INFO.phone}.
                 </p>
+                {submitError && (
+                  <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-2.5">
+                    {submitError}
+                  </p>
+                )}
               </div>
             </div>
           )}
@@ -553,10 +594,13 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
             ) : (
               <button
                 type="button"
+                disabled={submitting}
                 onClick={handlePlaceOrder}
-                className="inline-flex items-center gap-2 px-7 py-3 bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-xs font-bold uppercase tracking-[0.18em] cursor-pointer shadow-lg shadow-[#B91C1C]/30"
+                className="inline-flex items-center gap-2 px-7 py-3 bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-60 text-[#FFFFFF] text-xs font-bold uppercase tracking-[0.18em] cursor-pointer shadow-lg shadow-[#B91C1C]/30"
               >
-                <span>Hoàn Tất Đặt Hàng ({formatVND(total)})</span>
+                <span>
+                  {submitting ? 'Đang gửi đơn...' : `Hoàn Tất Đặt Hàng (${formatVND(total)})`}
+                </span>
                 <CheckCircle2 className="w-4 h-4" />
               </button>
             )}

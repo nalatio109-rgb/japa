@@ -92,33 +92,34 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             <div className="lg:col-span-6 space-y-6">
               <div className="ribbon-crimson-left px-4 py-1.5 inline-block">
                 <span className="font-display text-base text-[#FFFFFF] tracking-wider uppercase">
-                  Hành Trình Kiến Tạo JAPA Restaurant
+                  Tinh Thần Ẩm Thực JAPA
                 </span>
               </div>
 
               <h2 className="font-display text-3xl sm:text-5xl text-[#FFFFFF] leading-tight">
-                Giao Thoa Chuẩn Mực{' '}
+                Từ Chiếc Thuyền Biển Cả Đến{' '}
                 <span className="font-script text-gold-foil text-5xl sm:text-6xl font-bold">
-                  Nhật – Âu
-                </span>{' '}
-                Giữa Lòng Đà Nẵng
+                  Ngọn Lửa Yakiniku
+                </span>
               </h2>
 
               <div className="space-y-4 text-sm sm:text-base text-[#D6CBB9] leading-relaxed">
                 <p>
-                  Được sáng lập bởi đầu bếp kiêm chủ sở hữu có nhiều năm kinh nghiệm trực tiếp điều
-                  hành nhà hàng Nhật Bản tại{' '}
-                  <strong className="text-[#FDE68A]">Đức (Châu Âu)</strong>,{' '}
-                  <strong>JAPA Restaurant</strong> định hình phong cách{' '}
-                  <strong className="text-[#FDE68A]">Sushi Fusion</strong> tinh tế: giữ trọn kỹ
-                  thuật phi lê Sashimi, cơm nắm Nigiri chuẩn Nhật, đồng thời sáng tạo những cuộn
-                  sushi và tô <strong className="text-[#FDE68A]">JAPA BOWL</strong> phóng khoáng,
-                  cuốn hút.
+                  <strong>JAPA</strong> bắt đầu từ hình ảnh{' '}
+                  <strong className="text-[#FDE68A]">một chiếc thuyền</strong> &ndash; biểu tượng
+                  của những chuyến đi, của biển cả và hành trình tìm kiếm những điều tươi ngon. Từ
+                  hình ảnh giản dị ấy, JAPA được tạo nên với mong muốn mang đến một trải nghiệm ẩm
+                  thực chân thật, gần gũi và đáng nhớ.
                 </p>
                 <p>
-                  Mỗi ngày từ 10:00 đến 22:00, căn bếp JAPA luôn đỏ lửa phục vụ từ thực đơn Cơm
-                  Trưa văn phòng nóng hổi đến những bữa tiệc tối thịnh soạn với Thuyền Sashimi Đặc
-                  Biệt, Top Blade Wagyu A5, Lẩu Cá Hồi và rượu Sake ướp lạnh.
+                  JAPA lấy cảm hứng từ{' '}
+                  <strong className="text-[#FDE68A]">tinh thần Yakiniku</strong> &ndash; nghệ thuật
+                  nướng của Nhật Bản, nơi ngọn lửa được dùng để tôn lên hương vị tự nhiên và chất
+                  lượng của nguyên liệu.
+                </p>
+                <p className="text-[#E7DFD3] italic">
+                  Cảm ơn Quý Khách đã chọn JAPA. Hy vọng mỗi lần ghé thăm, Quý Khách không chỉ có
+                  một bữa ăn ngon, mà còn mang về những khoảnh khắc thật vui và đáng nhớ.
                 </p>
               </div>
 
@@ -291,6 +292,15 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
                 className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/20 text-[#F5F2EB] hover:border-[#F7D774] hover:text-[#F7D774] text-xs font-semibold uppercase tracking-[0.16em] transition-colors"
               >
                 <span>Fanpage Facebook</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href={JAPA_INFO.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 border border-white/20 text-[#F5F2EB] hover:border-[#F7D774] hover:text-[#F7D774] text-xs font-semibold uppercase tracking-[0.16em] transition-colors"
+              >
+                <span>TikTok JAPA</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>

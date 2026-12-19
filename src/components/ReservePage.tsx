@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   Users,
@@ -12,6 +12,11 @@ import {
 import type { PageRoute, ReservationRecord } from '../types';
 import { JAPA_INFO } from '../data/menuData';
 import { GoldKnotDivider, SeigaihaCornerWaves } from './FanpageMotifs';
+import {
+  createReservationApi,
+  fetchReservationSlotsApi,
+  type TimeSlotAvailability,
+} from '../services/api';
 
 interface ReservePageProps {
   onConfirmReservation: (reservation: ReservationRecord) => void;
@@ -114,29 +119,83 @@ export const ReservePage: React.FC<ReservePageProps> = ({
   const [occasion, setOccasion] = useState('Bữa tối cùng gia đình / bạn bè');
   const [specialRequest, setSpecialRequest] = useState('');
   const [confirmed, setConfirmed] = useState<ReservationRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [timeSlots, setTimeSlots] = useState<{
+    lunch: TimeSlotAvailability[];
+    dinner: TimeSlotAvailability[];
+  }>({
+    lunch: TIME_SLOTS.lunch as TimeSlotAvailability[],
+    dinner: TIME_SLOTS.dinner as TimeSlotAvailability[],
+  });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customerName.trim() || !phone.trim()) return;
-
-    const record: ReservationRecord = {
-      id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
-      createdAt: new Date().toISOString(),
-      guests,
-      date,
-      time,
-      seating,
-      experience,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      email: email.trim(),
-      occasion,
-      specialRequest: specialRequest.trim(),
+  useEffect(() => {
+    let active = true;
+    fetchReservationSlotsApi(date)
+      .then((res) => {
+        if (active) {
+          setTimeSlots({ lunch: res.lunch, dinner: res.dinner });
+        }
+      })
+      .catch(() => {
+        /* fallback to static TIME_SLOTS */
+      });
+    return () => {
+      active = false;
     };
+  }, [date]);
 
-    onConfirmReservation(record);
-    setConfirmed(record);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customerName.trim() || !phone.trim() || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError('');
+
+    try {
+      const serverRecord = await createReservationApi({
+        guests,
+        date,
+        time,
+        seating,
+        experience,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        occasion,
+        specialRequest: specialRequest.trim(),
+      });
+
+      onConfirmReservation(serverRecord);
+      setConfirmed(serverRecord);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      if (err instanceof TypeError) {
+        const fallbackRecord: ReservationRecord = {
+          id: `RES-${Math.floor(1000 + Math.random() * 9000)}`,
+          createdAt: new Date().toISOString(),
+          guests,
+          date,
+          time,
+          seating,
+          experience,
+          customerName: customerName.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          occasion,
+          specialRequest: specialRequest.trim(),
+        };
+        onConfirmReservation(fallbackRecord);
+        setConfirmed(fallbackRecord);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setSubmitError(
+          err instanceof Error ? err.message : 'Không thể đặt bàn lúc này. Vui lòng thử lại.'
+        );
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (confirmed) {
@@ -303,7 +362,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                   <div>
                     <p className="text-xs text-[#A69C8E] mb-2">Bữa Trưa (10:00 – 14:30)</p>
                     <div className="flex flex-wrap gap-2">
-                      {TIME_SLOTS.lunch.map((slot) => (
+                      {timeSlots.lunch.map((slot) => (
                         <button
                           type="button"
                           key={slot.time}
@@ -326,7 +385,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                   <div>
                     <p className="text-xs text-[#A69C8E] mb-2">Bữa Tối (17:30 – 22:00)</p>
                     <div className="flex flex-wrap gap-2">
-                      {TIME_SLOTS.dinner.map((slot) => {
+                      {timeSlots.dinner.map((slot) => {
                         const isFull = slot.status === 'full';
                         return (
                           <button
@@ -552,11 +611,18 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                 </p>
               </div>
 
+              {submitError && (
+                <p className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 p-3">
+                  {submitError}
+                </p>
+              )}
+
               <button
                 type="submit"
-                className="w-full py-4 bg-[#B8342A] hover:bg-[#9D2920] text-[#FAF7F2] text-xs font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#B8342A]/25"
+                disabled={submitting}
+                className="w-full py-4 bg-[#B8342A] hover:bg-[#9D2920] disabled:opacity-60 text-[#FAF7F2] text-xs font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg shadow-[#B8342A]/25"
               >
-                <span>Xác Nhận Đặt Bàn Ngay</span>
+                <span>{submitting ? 'Đang xác nhận...' : 'Xác Nhận Đặt Bàn Ngay'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

@@ -1,4 +1,4 @@
-export type PageRoute = 'home' | 'menu' | 'about' | 'reserve' | 'orders';
+export type PageRoute = 'home' | 'menu' | 'about' | 'reserve' | 'orders' | 'admin';
 
 export type FulfillmentMode = 'delivery' | 'pickup' | 'dinein';
 
@@ -42,6 +42,7 @@ export interface MenuItem {
   tags: ('chef' | 'bestseller' | 'premium' | 'spicy' | 'vegetarian' | 'gf')[];
   allergens: string[];
   modifiers?: DishModifierGroup[];
+  isAvailable?: boolean;
 }
 
 export interface SelectedModifier {
@@ -63,7 +64,15 @@ export interface CartItem {
 
 export type PaymentMethod = 'vietqr' | 'momo' | 'card' | 'cod';
 
-export type OrderStatus = 'received' | 'preparing' | 'packing' | 'delivering' | 'completed';
+export type PaymentStatus = 'unpaid' | 'paid' | 'refunded';
+
+export type OrderStatus =
+  | 'received'
+  | 'preparing'
+  | 'packing'
+  | 'delivering'
+  | 'completed'
+  | 'cancelled';
 
 export interface OrderRecord {
   id: string;
@@ -77,6 +86,7 @@ export interface OrderRecord {
   extraGingerWasabi: boolean;
   orderNote: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   items: CartItem[];
   subtotal: number;
   discount: number;
@@ -99,4 +109,5 @@ export interface ReservationRecord {
   email: string;
   occasion: string;
   specialRequest: string;
+  status?: 'confirmed' | 'seated' | 'completed' | 'cancelled';
 }
