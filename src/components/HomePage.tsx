@@ -91,9 +91,60 @@ export const HomePage: React.FC<HomePageProps> = ({
     .map((id) => menuItems.find((m) => m.id === id))
     .filter((m): m is MenuItem => Boolean(m));
 
+  const heroRunwayRef = useRef<HTMLDivElement | null>(null);
   const heroSectionRef = useRef<HTMLElement | null>(null);
+  const video1LayerRef = useRef<HTMLDivElement | null>(null);
+  const video2LayerRef = useRef<HTMLDivElement | null>(null);
+  const video3LayerRef = useRef<HTMLDivElement | null>(null);
+  const video4LayerRef = useRef<HTMLDivElement | null>(null);
+  const video1ElRef = useRef<HTMLVideoElement | null>(null);
+  const video2ElRef = useRef<HTMLVideoElement | null>(null);
+  const video3ElRef = useRef<HTMLVideoElement | null>(null);
+  const video4ElRef = useRef<HTMLVideoElement | null>(null);
+  const video2StartedRef = useRef<boolean>(false);
+  const video3StartedRef = useRef<boolean>(false);
+  const video4StartedRef = useRef<boolean>(false);
   const brandTriggerRef = useRef<HTMLElement | null>(null);
   const brandWordmarkRef = useRef<HTMLDivElement | null>(null);
+  const [activeHeroVideo, setActiveHeroVideo] = useState<1 | 2 | 3 | 4>(1);
+  const [endedVideo, setEndedVideo] = useState<Record<1 | 2 | 3 | 4, boolean>>({
+    1: false,
+    2: false,
+    3: false,
+    4: false,
+  });
+  const [brandQuoteVisible, setBrandQuoteVisible] = useState(false);
+
+  const brandQuoteWords: { text: string; highlight?: boolean }[] = [
+    { text: 'JAPA' },
+    { text: 'bắt' },
+    { text: 'đầu' },
+    { text: 'từ' },
+    { text: 'hình' },
+    { text: 'ảnh' },
+    { text: 'một', highlight: true },
+    { text: 'chiếc', highlight: true },
+    { text: 'thuyền', highlight: true },
+    { text: '–' },
+    { text: 'biểu' },
+    { text: 'tượng' },
+    { text: 'của' },
+    { text: 'những' },
+    { text: 'chuyến' },
+    { text: 'đi,' },
+    { text: 'của' },
+    { text: 'biển' },
+    { text: 'cả' },
+    { text: 'và' },
+    { text: 'hành' },
+    { text: 'trình' },
+    { text: 'tìm' },
+    { text: 'kiếm' },
+    { text: 'những' },
+    { text: 'điều' },
+    { text: 'tươi' },
+    { text: 'ngon.' },
+  ];
 
   // Guest Reviews state (real data from MongoDB)
   const [reviews, setReviews] = useState<GuestReview[]>([]);
@@ -249,11 +300,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       const vh = window.innerHeight || 1;
       const isWide = window.innerWidth >= 768;
 
-      const heroEl = heroSectionRef.current;
-      if (heroEl && isWide) {
-        const heroHeight = heroEl.offsetHeight || vh;
-        const fadeDistance = heroHeight * 0.42;
-        targetHeroProgress = Math.min(1, Math.max(0, window.scrollY / fadeDistance));
+      const runwayEl = heroRunwayRef.current;
+      if (runwayEl && isWide) {
+        const scrollable = Math.max(1, runwayEl.offsetHeight - vh);
+        targetHeroProgress = Math.min(1, Math.max(0, window.scrollY / scrollable));
       } else {
         targetHeroProgress = 0;
       }
@@ -271,14 +321,101 @@ export const HomePage: React.FC<HomePageProps> = ({
       const isWide = window.innerWidth >= 768;
 
       const heroEl = heroSectionRef.current;
+      const v1El = video1LayerRef.current;
+      const v2El = video2LayerRef.current;
+      const v3El = video3LayerRef.current;
+      const v4El = video4LayerRef.current;
+
       if (heroEl) {
         if (isWide) {
-          // Smoothstep feathering on both start & end of Hero dissolve
-          const heroSmooth = heroP * heroP * (3 - 2 * heroP);
+          // Phase 1 (0.03 -> 0.21): crossfade Video 1 -> Video 2
+          const cross12Raw = Math.min(1, Math.max(0, (heroP - 0.03) / 0.18));
+          const cross12 = cross12Raw * cross12Raw * (3 - 2 * cross12Raw);
+
+          // Phase 2 (0.30 -> 0.48): crossfade Video 2 -> Video 3
+          const cross23Raw = Math.min(1, Math.max(0, (heroP - 0.30) / 0.18));
+          const cross23 = cross23Raw * cross23Raw * (3 - 2 * cross23Raw);
+
+          // Phase 3 (0.57 -> 0.75): crossfade Video 3 -> Video 4
+          const cross34Raw = Math.min(1, Math.max(0, (heroP - 0.57) / 0.18));
+          const cross34 = cross34Raw * cross34Raw * (3 - 2 * cross34Raw);
+
+          if (v1El) v1El.style.opacity = (1 - cross12).toFixed(4);
+          if (v2El) v2El.style.opacity = (cross12 * (1 - cross23)).toFixed(4);
+          if (v3El) v3El.style.opacity = (cross23 * (1 - cross34)).toFixed(4);
+          if (v4El) v4El.style.opacity = cross34.toFixed(4);
+
+          // Trigger Video 2 playback from start as user scrolls into it
+          if (cross12 >= 0.2 && !video2StartedRef.current) {
+            video2StartedRef.current = true;
+            setEndedVideo((prev) => ({ ...prev, 2: false }));
+            const v2 = video2ElRef.current;
+            if (v2) {
+              v2.currentTime = 0;
+              void v2.play().catch(() => {});
+            }
+          } else if (cross12 < 0.05 && video2StartedRef.current) {
+            video2StartedRef.current = false;
+            const v2 = video2ElRef.current;
+            if (v2) {
+              v2.pause();
+              v2.currentTime = 0;
+            }
+          }
+
+          // Trigger Video 3 playback from start as user scrolls into it
+          if (cross23 >= 0.2 && !video3StartedRef.current) {
+            video3StartedRef.current = true;
+            setEndedVideo((prev) => ({ ...prev, 3: false }));
+            const v3 = video3ElRef.current;
+            if (v3) {
+              v3.currentTime = 0;
+              void v3.play().catch(() => {});
+            }
+          } else if (cross23 < 0.05 && video3StartedRef.current) {
+            video3StartedRef.current = false;
+            const v3 = video3ElRef.current;
+            if (v3) {
+              v3.pause();
+              v3.currentTime = 0;
+            }
+          }
+
+          // Trigger Video 4 playback from start as user scrolls into it
+          if (cross34 >= 0.2 && !video4StartedRef.current) {
+            video4StartedRef.current = true;
+            setEndedVideo((prev) => ({ ...prev, 4: false }));
+            const v4 = video4ElRef.current;
+            if (v4) {
+              v4.currentTime = 0;
+              void v4.play().catch(() => {});
+            }
+          } else if (cross34 < 0.05 && video4StartedRef.current) {
+            video4StartedRef.current = false;
+            const v4 = video4ElRef.current;
+            if (v4) {
+              v4.pause();
+              v4.currentTime = 0;
+            }
+          }
+
+          setActiveHeroVideo((prev) => {
+            const next: 1 | 2 | 3 | 4 =
+              cross34 >= 0.5 ? 4 : cross23 >= 0.5 ? 3 : cross12 >= 0.5 ? 2 : 1;
+            return prev === next ? prev : next;
+          });
+
+          // Phase 4 (0.86 -> 1.0): dissolve Hero smoothly into giant JAPA wordmark
+          const fadeRaw = Math.min(1, Math.max(0, (heroP - 0.86) / 0.14));
+          const heroSmooth = fadeRaw * fadeRaw * (3 - 2 * fadeRaw);
           const opacity = 1 - heroSmooth;
           heroEl.style.opacity = opacity.toFixed(4);
           heroEl.style.pointerEvents = opacity < 0.08 ? 'none' : '';
         } else {
+          if (v1El) v1El.style.opacity = '1';
+          if (v2El) v2El.style.opacity = '0';
+          if (v3El) v3El.style.opacity = '0';
+          if (v4El) v4El.style.opacity = '0';
           heroEl.style.opacity = '';
           heroEl.style.pointerEvents = '';
         }
@@ -294,6 +431,13 @@ export const HomePage: React.FC<HomePageProps> = ({
         const yOffset = (1 - scaleEase) * 18;
         wordmarkEl.style.opacity = opacityEase.toFixed(4);
         wordmarkEl.style.transform = `translate3d(0, ${yOffset.toFixed(2)}px, 0) scale3d(${scale.toFixed(4)}, ${scale.toFixed(4)}, 1)`;
+
+        // Trigger word-by-word quote reveal AFTER the logo has appeared prominently
+        if (brandP >= 0.72) {
+          setBrandQuoteVisible((prev) => (prev ? prev : true));
+        } else if (brandP < 0.22) {
+          setBrandQuoteVisible((prev) => (prev ? false : prev));
+        }
       }
     };
 
@@ -365,114 +509,242 @@ export const HomePage: React.FC<HomePageProps> = ({
           1 & 2. PINNED HERO DISSOLVING INTO SCROLL-ZOOM BRAND WORDMARK (TOHOKU STYLE)
          ==================================================================== */}
       <div className="relative bg-[#0A0605]">
-        <section
-          ref={heroSectionRef}
-          style={{ transform: 'translate3d(0, 0, 0)' }}
-          className="relative min-h-[94vh] md:sticky md:top-0 md:z-0 flex flex-col justify-end overflow-hidden bg-[#0A0605] pt-24 pb-12 sm:pb-16 will-change-[opacity]"
-        >
-          {/* Moody Japanese Izakaya Lantern & Noren Background */}
-          <div className="absolute inset-0 overflow-hidden bg-[#0A0605]">
-            <img
-              src="/assets/hero-izakaya-lanterns.jpg"
-              alt="Không gian đèn lồng Nhật Bản tại JAPA Restaurant Đà Nẵng"
-              className="w-full h-full object-cover object-center animate-ken-burns brightness-95 contrast-[1.04]"
-            />
-            {/* Deep left shadow for crisp typography + top/bottom seamless edge vignette */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0605]/92 via-[#0A0605]/45 to-[#0A0605]/20" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0605] via-transparent to-[#0A0605]/65" />
-          </div>
-
-          {/* Hero Foreground: Left Brand & CTAs + Right Featured Platter Card */}
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-10 lg:gap-12">
-              {/* Left Block — Staggered Outside-In from Left */}
-              <div className="space-y-5 max-w-xl">
+        <div ref={heroRunwayRef} className="relative md:h-[410vh] bg-[#0A0605]">
+          <section
+            ref={heroSectionRef}
+            style={{ transform: 'translate3d(0, 0, 0)' }}
+            className="relative h-screen min-h-[100dvh] md:sticky md:top-0 md:z-0 overflow-hidden bg-[#0A0605] pt-20 will-change-[opacity]"
+          >
+            {/* Hero Full-Frame Video Stage (Video 1 -> Video 2 -> Video 3 -> Video 4) */}
+            <div className="absolute inset-x-0 top-[68px] sm:top-[76px] bottom-0 flex items-center justify-center overflow-hidden bg-[#0A0605]">
+              <div className="relative h-full max-w-full flex items-center justify-center overflow-hidden">
+                {/* Video 1 (Plays once then holds final frame until user scrolls) */}
                 <div
-                  style={{ animationDelay: '80ms' }}
-                  className="animate-hero-left inline-flex items-center gap-2 px-3.5 py-1.5 bg-[#0A0605]/75 border border-[#D49B27]/45 text-xs text-[#F7D774] tracking-wide"
+                  ref={video1LayerRef}
+                  className="h-full flex items-center justify-center will-change-[opacity]"
                 >
-                  <Star className="w-3 h-3 fill-current shrink-0" />
-                  <span>食文化 &bull; 187 Đường 30/4, Hải Châu, Đà Nẵng</span>
+                  <video
+                    ref={video1ElRef}
+                    src="/assets/video/video1.mp4"
+                    poster="/assets/hero-izakaya-lanterns.jpg"
+                    autoPlay
+                    muted
+                    playsInline
+                    preload="auto"
+                    onEnded={() => setEndedVideo((prev) => ({ ...prev, 1: true }))}
+                    className="h-full w-auto max-w-full object-contain scale-[1.08] brightness-110"
+                  />
                 </div>
 
-                <div style={{ animationDelay: '220ms' }} className="animate-hero-left space-y-3">
-                  <h1 className="font-display font-bold text-7xl sm:text-8xl lg:text-[7.2rem] leading-[0.88] tracking-[0.04em] text-[#FAF5EC]">
-                    JAPA
-                  </h1>
-                  <div className="flex flex-wrap items-center gap-3.5">
-                    <span className="text-xs sm:text-sm font-medium uppercase tracking-[0.34em] text-[#E57368]">
-                      RESTAURANT
-                    </span>
-                    <span className="w-10 h-px bg-[#D49B27]/55" />
-                    <span className="font-display text-2xl sm:text-3xl text-[#E2B857] tracking-wide">
-                      Sushi Fusion &amp; Lẩu Nướng BBQ
-                    </span>
-                  </div>
-                  <p className="text-sm sm:text-base text-[#D6CBB9] leading-relaxed max-w-lg pt-1">
-                    Thưởng thức trọn vẹn hương vị Nhật Bản — từ Sashimi tươi sống mỗi ngày, Wagyu A5
-                    thượng hạng đến không gian Izakaya ấm cúng giữa lòng Đà Nẵng.
-                  </p>
-                </div>
-
+                {/* Video 2 (Starts playing smoothly when user scrolls past Video 1) */}
                 <div
-                  style={{ animationDelay: '360ms' }}
-                  className="animate-hero-left pt-2 flex flex-wrap items-center gap-3.5"
+                  ref={video2LayerRef}
+                  style={{ opacity: 0 }}
+                  className="absolute inset-0 flex items-center justify-center will-change-[opacity]"
                 >
-                  <button
-                    onClick={() => nav('reserve')}
-                    className="px-8 py-3.5 bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] text-xs font-bold uppercase tracking-[0.2em] transition-colors cursor-pointer shadow-lg shadow-[#B91C1C]/35"
-                  >
-                    Đặt Bàn
-                  </button>
-                  <button
-                    onClick={() => nav('menu')}
-                    className="px-7 py-3.5 bg-[#0A0605]/70 hover:bg-[#D49B27] border border-[#D49B27]/65 text-[#FDE68A] hover:text-[#0A0605] text-xs font-semibold uppercase tracking-[0.18em] transition-colors cursor-pointer"
-                  >
-                    Khám Phá Thực Đơn
-                  </button>
+                  <video
+                    ref={video2ElRef}
+                    src="/assets/video/video2.mp4"
+                    muted
+                    playsInline
+                    preload="auto"
+                    onEnded={() => setEndedVideo((prev) => ({ ...prev, 2: true }))}
+                    className="h-full w-auto max-w-full object-contain scale-[1.08] brightness-110"
+                  />
                 </div>
-              </div>
 
-              {/* Right Featured Dish Card — Outside-In from Right */}
-              <div
-                style={{ animationDelay: '240ms' }}
-                className="w-full max-w-[380px] lg:w-[370px] shrink-0 animate-hero-right"
-              >
+                {/* Video 3 (Starts playing smoothly when user scrolls past Video 2) */}
                 <div
-                  onClick={() => nav('menu')}
-                  className="group bg-[#0E0907]/90 border border-[#D49B27]/50 hover:border-[#F7D774] overflow-hidden shadow-2xl shadow-black/80 cursor-pointer transition-all"
+                  ref={video3LayerRef}
+                  style={{ opacity: 0 }}
+                  className="absolute inset-0 flex items-center justify-center will-change-[opacity]"
                 >
-                  <div className="aspect-[16/10] overflow-hidden bg-[#0A0605]">
-                    <img
-                      src="/assets/dishes/hero-sushi-garden.jpg"
-                      alt="Món nổi bật tại JAPA Restaurant"
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="px-4 py-2.5 flex items-center justify-between border-t border-[#D49B27]/25 bg-[#0A0605]/95">
-                    <span className="text-[11px] uppercase tracking-[0.22em] text-[#D6C6AE] group-hover:text-[#F7D774] transition-colors">
-                      Món Nổi Bật
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#D49B27] transition-transform group-hover:translate-x-1" />
+                  <video
+                    ref={video3ElRef}
+                    src="/assets/video/video3.mp4"
+                    muted
+                    playsInline
+                    preload="auto"
+                    onEnded={() => setEndedVideo((prev) => ({ ...prev, 3: true }))}
+                    className="h-full w-auto max-w-full object-contain scale-[1.08] brightness-110"
+                  />
+                </div>
+
+                {/* Video 4 (Starts playing smoothly when user scrolls past Video 3; loops back to Video 1 when finished) */}
+                <div
+                  ref={video4LayerRef}
+                  style={{ opacity: 0 }}
+                  className="absolute inset-0 flex items-center justify-center will-change-[opacity]"
+                >
+                  <video
+                    ref={video4ElRef}
+                    src="/assets/video/video4.mp4"
+                    muted
+                    playsInline
+                    preload="auto"
+                    onEnded={() => {
+                      const runway = heroRunwayRef.current;
+                      const scrollable = runway
+                        ? Math.max(0, runway.offsetHeight - window.innerHeight)
+                        : 0;
+                      // Return to Video 1 whenever user is still within the Hero runway
+                      if (scrollable === 0 || window.scrollY <= scrollable * 0.99) {
+                        setEndedVideo({ 1: false, 2: false, 3: false, 4: false });
+                        const v1 = video1ElRef.current;
+                        if (v1) {
+                          v1.currentTime = 0;
+                          void v1.play().catch(() => {});
+                        }
+                        // Keep started refs true during upward scroll so applyStyles won't re-play v2/v3/v4 on the way back to 0
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                      } else {
+                        setEndedVideo((prev) => ({ ...prev, 4: true }));
+                      }
+                    }}
+                    className="h-full w-auto max-w-full object-contain scale-[1.08] brightness-110"
+                  />
+                </div>
+
+                {/* Soft left & right edge feathering so video blends seamlessly into #0A0605 */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-16 sm:w-24 z-10 bg-gradient-to-r from-[#0A0605] via-[#0A0605]/60 to-transparent"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 w-16 sm:w-24 z-10 bg-gradient-to-l from-[#0A0605] via-[#0A0605]/60 to-transparent"
+                />
+
+                {/* Top-left Sushi Icon & Open Status Corner Badge */}
+                <div className="absolute top-0.5 left-3 sm:top-1 sm:left-4 z-20 flex items-center gap-3 px-4 py-2.5 bg-[#0E0907] border border-[#D49B27]/60 shadow-2xl shadow-black/90">
+                  {/* Custom Sushi Nigiri & Chopsticks SVG Icon */}
+                  <span className="w-9 h-9 rounded-full bg-[#1C120D] border border-[#D49B27]/50 flex items-center justify-center shrink-0">
+                    <svg
+                      viewBox="0 0 36 36"
+                      className="w-6 h-6"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      aria-hidden="true"
+                    >
+                      {/* Rice base */}
+                      <rect x="6" y="18" width="24" height="10" rx="5" fill="#FBF5EB" />
+                      {/* Salmon nigiri topping */}
+                      <path
+                        d="M5 19.5C5 14.8 10.2 12 18 12C25.8 12 31 14.8 31 19.5C31 21 29.8 22 28 22H8C6.2 22 5 21 5 19.5Z"
+                        fill="#E8623C"
+                      />
+                      {/* Salmon marbling lines */}
+                      <path
+                        d="M11 14.2L13.5 21M16.5 13L19 21M22 13.6L24.5 21"
+                        stroke="#FDE6C4"
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        opacity="0.85"
+                      />
+                      {/* Nori seaweed band */}
+                      <rect x="15.5" y="12.5" width="5" height="15.5" rx="1" fill="#18120F" />
+                      {/* Gold chopsticks resting on top */}
+                      <path
+                        d="M7 9.5L29 6.5M8 11.5L29.5 9.2"
+                        stroke="#F7D774"
+                        strokeWidth="1.3"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  </span>
+                  <div className="leading-tight">
+                    <div className="flex items-center gap-1.5">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                      </span>
+                      <span className="font-jp text-[11px] text-[#F7D774] tracking-widest">
+                        食文化 &bull; JAPA SUSHI
+                      </span>
+                    </div>
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#F5EFE6] font-medium mt-0.5">
+                      Mở cửa 10:00 – 22:00
+                    </p>
                   </div>
                 </div>
+
+                {/* Bottom-center Scene Switcher Indicator (01 / 02 / 03) */}
+                <div className="hidden md:flex flex-col items-center gap-1.5 absolute bottom-4 left-1/2 -translate-x-1/2 z-20">
+                  {endedVideo[activeHeroVideo] && (
+                    <span className="text-[10px] uppercase tracking-[0.22em] text-[#F7D774] animate-pulse bg-[#0A0605]/75 px-3 py-1 border border-[#D49B27]/35">
+                      Lăn chuột để xem tiếp ↓
+                    </span>
+                  )}
+                  <div className="flex items-center gap-2 px-3 py-1.5 bg-[#0A0605]/80 border border-[#D49B27]/35 backdrop-blur-xs">
+                    {([1, 2, 3, 4] as const).map((scene, idx) => (
+                      <React.Fragment key={scene}>
+                        {idx > 0 && <span className="w-3 h-px bg-[#D49B27]/40" />}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const runway = heroRunwayRef.current;
+                            const scrollable = runway
+                              ? Math.max(0, runway.offsetHeight - window.innerHeight)
+                              : 0;
+                            setEndedVideo((prev) => ({ ...prev, [scene]: false }));
+                            const videoMap = {
+                              1: { el: video1ElRef.current, ratio: 0 },
+                              2: { el: video2ElRef.current, ratio: 0.25 },
+                              3: { el: video3ElRef.current, ratio: 0.52 },
+                              4: { el: video4ElRef.current, ratio: 0.8 },
+                            }[scene];
+                            if (videoMap.el) {
+                              videoMap.el.currentTime = 0;
+                              void videoMap.el.play().catch(() => {});
+                            }
+                            window.scrollTo({
+                              top: Math.round(scrollable * videoMap.ratio),
+                              behavior: 'smooth',
+                            });
+                          }}
+                          className={`px-2 py-0.5 text-[10px] font-mono tracking-widest transition-colors cursor-pointer ${
+                            activeHeroVideo === scene
+                              ? 'bg-[#D49B27] text-[#0A0605] font-bold'
+                              : 'text-[#B8AA99] hover:text-[#F7D774]'
+                          }`}
+                        >
+                          0{scene}
+                        </button>
+                      </React.Fragment>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bottom-right Distinctive Interactive Reservation Pill */}
+                <button
+                  type="button"
+                  onClick={() => nav('reserve')}
+                  className="group absolute bottom-0 right-2 sm:bottom-0 sm:right-3 z-20 flex items-center gap-3 pl-4 pr-3.5 py-2.5 bg-[#0E0907] hover:bg-[#1A0D0A] border border-[#D49B27]/65 hover:border-[#F7D774] shadow-2xl shadow-black/90 transition-all cursor-pointer"
+                >
+                  <span className="text-left leading-tight">
+                    <span className="block text-[9px] uppercase tracking-[0.22em] text-[#F7D774]">
+                      Ưu đãi đặt trước
+                    </span>
+                    <span className="block font-display text-sm sm:text-base text-[#FFFFFF] tracking-wide">
+                      Đặt Bàn &bull; Tặng Hàu Nướng
+                    </span>
+                  </span>
+                  <span className="w-8 h-8 flex items-center justify-center bg-[#B91C1C] group-hover:bg-[#991B1B] text-white transition-colors">
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         {/* Scroll-Scrubbed Giant Brand Wordmark Reveal (Tohoku-style: scrolls up while zooming 0.38 -> 1 & fading 0 -> 1) */}
         <section
           ref={brandTriggerRef}
-          className="relative z-10 bg-[#0A0605] pt-6 pb-24 sm:pt-10 sm:pb-32 lg:pt-12 lg:pb-36 overflow-x-clip"
+          className="relative z-10 bg-[#0A0605] pt-10 pb-24 sm:pt-14 sm:pb-32 lg:pt-16 lg:pb-36 overflow-x-clip"
         >
-          {/* Seamless dark feather at top edge as Hero dissolves underneath */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-28 inset-x-0 h-28 bg-gradient-to-b from-transparent to-[#0A0605]"
-          />
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center justify-center">
             <div
               ref={brandWordmarkRef}
               style={{
@@ -507,6 +779,45 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </span>
                 <span className="mt-2 sm:mt-3 w-4 h-4 sm:w-6 sm:h-6 lg:w-8 lg:h-8 rounded-full bg-[#DC2626]" />
               </div>
+            </div>
+
+            <div className="mt-10 sm:mt-14 max-w-2xl text-center">
+              <div
+                style={{ transitionDelay: brandQuoteVisible ? '80ms' : '0ms' }}
+                className={`h-px bg-gradient-to-r from-transparent via-[#D49B27]/80 to-transparent mx-auto mb-5 transition-all duration-700 ${
+                  brandQuoteVisible ? 'w-20 opacity-100' : 'w-0 opacity-0'
+                }`}
+              />
+              <p className="font-display italic text-lg sm:text-2xl text-[#E7DEC8] leading-relaxed tracking-wide">
+                {(() => {
+                  let charCounter = 0;
+                  return brandQuoteWords.map((word, wordIdx) => (
+                    <span
+                      key={wordIdx}
+                      className={`inline-block whitespace-nowrap mr-[0.28em] ${
+                        word.highlight ? 'text-[#F7D774] not-italic font-semibold' : ''
+                      }`}
+                    >
+                      {Array.from(word.text).map((char, charIdx) => {
+                        const myIndex = charCounter++;
+                        return (
+                          <span
+                            key={charIdx}
+                            style={{
+                              animationDelay: brandQuoteVisible
+                                ? `${140 + myIndex * 26 + (myIndex % 3) * 18}ms`
+                                : '0ms',
+                            }}
+                            className={`word-reveal-up ${brandQuoteVisible ? 'is-visible' : ''}`}
+                          >
+                            {char}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  ));
+                })()}
+              </p>
             </div>
           </div>
         </section>
@@ -744,8 +1055,8 @@ export const HomePage: React.FC<HomePageProps> = ({
               </ScrollRevealUp>
               <ScrollRevealUp direction="right" delayMs={180}>
                 <h2 className="font-display text-3xl sm:text-5xl text-[#FFFFFF] leading-tight">
-                  Tinh Thần{' '}
-                  <span className="font-script text-gold-foil text-5xl sm:text-6xl font-bold block sm:inline">
+                  <span className="block">Tinh Thần</span>
+                  <span className="font-script text-gold-foil text-4xl sm:text-5xl xl:text-6xl font-bold block whitespace-nowrap mt-1">
                     Ẩm Thực JAPA
                   </span>
                 </h2>

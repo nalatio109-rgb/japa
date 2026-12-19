@@ -49,12 +49,23 @@ function loadJSON<T>(key: string, fallback: T): T {
   }
 }
 
+const ROUTE_TO_PATH: Record<PageRoute, string> = {
+  home: '/',
+  menu: '/menu',
+  about: '/about',
+  reserve: '/reserve',
+  orders: '/orders',
+  admin: '/admin',
+};
+
 function getInitialPage(): PageRoute {
   if (typeof window !== 'undefined') {
-    const path = window.location.pathname.replace(/\/+$/, '');
-    if (path === '/admin' || window.location.hash === '#admin') {
-      return 'admin';
-    }
+    const path = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (path === '/admin' || window.location.hash === '#admin') return 'admin';
+    if (path === '/menu') return 'menu';
+    if (path === '/about') return 'about';
+    if (path === '/reserve') return 'reserve';
+    if (path === '/orders') return 'orders';
   }
   return 'home';
 }
@@ -65,7 +76,7 @@ export function App() {
   const navigateTo = (page: PageRoute) => {
     setCurrentPage(page);
     if (typeof window !== 'undefined') {
-      const targetPath = page === 'admin' ? '/admin' : '/';
+      const targetPath = ROUTE_TO_PATH[page] ?? '/';
       if (window.location.pathname !== targetPath) {
         window.history.pushState({}, '', targetPath);
       }

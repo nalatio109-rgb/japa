@@ -44,7 +44,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onNavigate }) => {
             </span>
           </div>
 
-          <h1 className="font-script text-gold-foil text-5xl sm:text-7xl font-bold leading-tight">
+          <h1 className="font-script text-gold-foil text-3xl sm:text-5xl lg:text-6xl font-bold leading-tight md:whitespace-nowrap">
             Tinh Hoa Ẩm Thực Nhật Bản
           </h1>
 
