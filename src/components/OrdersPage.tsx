@@ -63,7 +63,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-6">
           <div>
             <p className="font-jp text-xs text-[#C8A267] tracking-[0.22em]">ご注文履歴</p>
-            <h1 className="font-display text-3xl sm:text-4xl text-[#FAF7F2] mt-1">
+            <h1 className="font-display text-2xl sm:text-4xl text-[#FAF7F2] mt-1">
               Đơn Hàng &amp; Lịch Đặt Bàn Của Tôi
             </h1>
           </div>

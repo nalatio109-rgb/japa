@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ShoppingBag } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type {
   CartItem,
   FulfillmentMode,
@@ -16,7 +16,6 @@ import {
   MENU_ITEMS,
   PROMO_CODES,
   STANDARD_SHIPPING_FEE,
-  formatVND,
   type MenuCategory,
 } from './data/menuData';
 import {
@@ -398,21 +397,6 @@ export function App() {
       </main>
 
       <Footer onNavigate={navigateTo} />
-
-      {/* Mobile Floating Cart Bar */}
-      {cartCount > 0 && !cartOpen && !checkoutOpen && (
-        <div className="fixed bottom-4 left-4 right-4 z-30 sm:hidden">
-          <button
-            onClick={() => setCartOpen(true)}
-            className="w-full py-3.5 px-5 bg-[#B8342A] text-[#FAF7F2] shadow-2xl shadow-black/80 border border-[#C8A267]/40 flex items-center justify-between text-xs font-semibold uppercase tracking-wider cursor-pointer"
-          >
-            <span className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4" /> Xem Giỏ Hàng ({cartCount} món)
-            </span>
-            <span className="font-display text-base">{formatVND(total)}</span>
-          </button>
-        </div>
-      )}
 
       {/* Toast Notification */}
       {toast && (

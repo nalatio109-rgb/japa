@@ -197,6 +197,22 @@
   animation: heroEnterFromRight 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes heroEnterFromBottom {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 64px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-up {
+  opacity: 0;
+  animation: heroEnterFromBottom 0.95s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 .animate-hero-corner {
   opacity: 0;
   animation: heroEnterFromBottomRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;

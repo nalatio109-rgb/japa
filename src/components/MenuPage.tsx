@@ -5,10 +5,6 @@ import {
   Store,
   Plus,
   Clock,
-  Sparkles,
-  Leaf,
-  Flame,
-  SlidersHorizontal,
   X,
   BookOpen,
   ChevronLeft,
@@ -17,7 +13,6 @@ import {
 } from 'lucide-react';
 import type { CategoryId, FulfillmentMode, MenuItem } from '../types';
 import {
-  FREE_SHIPPING_THRESHOLD,
   MENU_CATEGORIES,
   MENU_ITEMS,
   ORIGINAL_MENU_PAGES,
@@ -36,20 +31,27 @@ interface MenuPageProps {
   onQuickAdd: (dish: MenuItem) => void;
 }
 
-type TagFilter = 'all' | 'chef' | 'bestseller' | 'premium' | 'vegetarian' | 'gf';
+const SHORT_CATEGORY_LABELS: Partial<Record<CategoryId, string>> = {
+  all: 'Tất Cả',
+  sashimi: 'Sashimi',
+  sushi: 'Sushi & Cuộn',
+  'japa-bowl': 'Japa Bowl',
+  'wagyu-bbq': 'Wagyu & Nướng',
+  hotpot: 'Lẩu & Nhậu',
+  appetizers: 'Khai Vị & Salad',
+  drinks: 'Đồ Uống',
+};
 
 export const MenuPage: React.FC<MenuPageProps> = ({
   menuItems = MENU_ITEMS,
   menuCategories = MENU_CATEGORIES,
   fulfillment,
   onChangeFulfillment,
-  cartSubtotal,
   onSelectDish,
   onQuickAdd,
 }) => {
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [tagFilter, setTagFilter] = useState<TagFilter>('all');
   const [menuBookOpen, setMenuBookOpen] = useState(false);
   const [bookPageIndex, setBookPageIndex] = useState(0);
 
@@ -72,7 +74,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return menuItems.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
-      if (tagFilter !== 'all' && !item.tags.includes(tagFilter)) return false;
       if (q) {
         const hay =
           `${item.code} ${item.name} ${item.enName} ${item.jpName} ${item.shortDesc} ${item.story}`.toLowerCase();
@@ -80,155 +81,124 @@ export const MenuPage: React.FC<MenuPageProps> = ({
       }
       return true;
     });
-  }, [menuItems, activeCategory, searchQuery, tagFilter]);
+  }, [menuItems, activeCategory, searchQuery]);
 
   const currentCatMeta = menuCategories.find((c) => c.id === activeCategory);
-  const remainingForFreeShip = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
-  const freeShipPercent = Math.min(
-    100,
-    Math.round((cartSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
-  );
 
   return (
     <div className="min-h-screen pt-20 pb-24 bg-[#0A0605]">
-      {/* Top Banner matching Fanpage Post #1 */}
-      <section className="bg-japa-wood border-b border-[#D49B27]/25 py-10 sm:py-12 relative overflow-hidden">
-        <SeigaihaCornerWaves className="w-80 h-52 absolute right-0 bottom-0 opacity-70" />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-            <div className="space-y-3">
-              <div className="ribbon-crimson-left px-4 py-1 inline-block">
-                <span className="font-display text-sm sm:text-base tracking-[0.14em] text-[#FFFFFF] uppercase">
-                  食文化 &bull; Thực Đơn Chính Thức JAPA Đà Nẵng
-                </span>
-              </div>
-              <h1 className="font-display text-3xl sm:text-5xl text-[#FFFFFF] leading-tight">
-                Thực Đơn{' '}
-                <span className="font-script text-gold-foil text-5xl sm:text-6xl font-bold px-1">
-                  JAPA Restaurant
+      {/* Compact Header Banner */}
+      <section className="bg-japa-wood border-b border-[#D49B27]/20 py-4 sm:py-6 relative overflow-hidden">
+        <SeigaihaCornerWaves className="w-64 h-40 absolute right-0 bottom-0 opacity-45" />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+            <div className="flex items-center justify-between gap-3 lg:block">
+              <h1 className="font-display text-xl sm:text-4xl text-[#FFFFFF] leading-tight flex flex-wrap items-baseline gap-1.5 sm:gap-2">
+                <span>Thực Đơn</span>
+                <span className="font-script text-gold-foil text-2xl sm:text-5xl font-bold">
+                  JAPA
                 </span>
               </h1>
-              <p className="text-sm text-[#D6CBB9] max-w-2xl">
-                Đầy đủ ảnh chụp thật &amp; giá niêm yết tại quán. Áp dụng mã{' '}
-                <strong className="text-[#FDE68A]">JAPA10</strong> giảm 10% (đơn từ 300.000₫) hoặc{' '}
-                <strong className="text-[#FDE68A]">JAPADN</strong> giảm 80.000₫.
-              </p>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
-              {/* 24-Page Original Menu Book Trigger */}
+              {/* Mobile-only compact Menu Gốc button aligned with title */}
               <button
                 onClick={() => {
                   setBookPageIndex(0);
                   setMenuBookOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-3 border border-[#D49B27]/60 bg-[#0A0605]/85 hover:bg-[#D49B27] hover:text-[#0A0605] text-[#FDE68A] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+                className="sm:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-[#D49B27]/55 bg-[#0A0605]/85 hover:bg-[#D49B27] hover:text-[#0A0605] text-[#FDE68A] text-[11px] font-semibold uppercase tracking-wider transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <BookOpen className="w-4 h-4" />
-                <span>Xem 24 Trang Menu Gốc</span>
+                <BookOpen className="w-3 h-3" />
+                <span>Menu Gốc</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto sm:self-start lg:self-auto">
+              {/* Desktop 24-Page Original Menu Book Trigger (unchanged) */}
+              <button
+                onClick={() => {
+                  setBookPageIndex(0);
+                  setMenuBookOpen(true);
+                }}
+                className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2.5 border border-[#D49B27]/55 bg-[#0A0605]/85 hover:bg-[#D49B27] hover:text-[#0A0605] text-[#FDE68A] text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Menu Gốc</span>
               </button>
 
               {/* Fulfillment Toggle: Delivery / Pickup / Dine-in */}
-              <div className="bg-[#0A0605] border border-[#D49B27]/35 p-1 inline-grid grid-cols-3 gap-1">
+              <div className="bg-[#0A0605] border border-[#D49B27]/35 p-1 w-full sm:w-auto grid sm:inline-grid grid-cols-3 gap-1">
                 <button
                   onClick={() => onChangeFulfillment('delivery')}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     fulfillment === 'delivery'
                       ? 'bg-[#B91C1C] text-[#FFFFFF]'
                       : 'text-[#C2B6A6] hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <Truck className="w-3.5 h-3.5 shrink-0" />
+                  <Truck className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   <span>Giao Hàng</span>
                 </button>
                 <button
                   onClick={() => onChangeFulfillment('pickup')}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     fulfillment === 'pickup'
                       ? 'bg-[#D49B27] text-[#0A0605] font-semibold'
                       : 'text-[#C2B6A6] hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <Store className="w-3.5 h-3.5 shrink-0" />
+                  <Store className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   <span>Mang Về</span>
                 </button>
                 <button
                   onClick={() => onChangeFulfillment('dinein')}
-                  className={`flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium whitespace-nowrap transition-all cursor-pointer ${
                     fulfillment === 'dinein'
                       ? 'bg-[#D49B27] text-[#0A0605] font-semibold'
                       : 'text-[#C2B6A6] hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <Utensils className="w-3.5 h-3.5 shrink-0" />
+                  <Utensils className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
                   <span>Tại Bàn</span>
                 </button>
               </div>
             </div>
           </div>
-
-          {/* Free Shipping Progress Strip */}
-          {fulfillment === 'delivery' && (
-            <div className="p-3.5 bg-[#0A0605]/90 border border-[#D49B27]/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <p className="text-xs text-[#F5F2EB]">
-                {remainingForFreeShip > 0 ? (
-                  <>
-                    Thêm{' '}
-                    <strong className="text-[#F7D774]">{formatVND(remainingForFreeShip)}</strong> để
-                    được <strong className="text-emerald-400">MIỄN PHÍ GIAO HÀNG</strong> nội thành
-                    Đà Nẵng (đơn từ {formatVND(FREE_SHIPPING_THRESHOLD)})
-                  </>
-                ) : (
-                  <span className="text-emerald-400 font-medium">
-                    🎉 Đơn hàng đã đủ điều kiện MIỄN PHÍ GIAO HÀNG tận nơi tại Đà Nẵng!
-                  </span>
-                )}
-              </p>
-              <div className="w-full sm:w-56 h-1.5 bg-white/10 overflow-hidden shrink-0">
-                <div
-                  className="h-full bg-gradient-to-r from-[#B91C1C] via-[#D49B27] to-[#F7D774] transition-all duration-500"
-                  style={{ width: `${freeShipPercent}%` }}
-                />
-              </div>
-            </div>
-          )}
         </div>
       </section>
 
       {/* Sticky Category Tabs & Filters */}
       <div className="sticky top-[62px] z-30 bg-[#0A0605]/98 backdrop-blur-md border-b border-[#D49B27]/20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto lg:overflow-visible lg:flex-wrap pb-1 lg:pb-0 no-scrollbar">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 space-y-2 sm:space-y-2.5">
+          {/* Single-row Clean Category Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
             {menuCategories.map((cat) => {
               const active = activeCategory === cat.id;
               return (
                 <button
                   key={cat.id}
                   onClick={() => setActiveCategory(cat.id)}
-                  className={`shrink-0 px-3 py-1.5 text-xs border transition-all cursor-pointer flex items-center gap-1.5 ${
+                  className={`shrink-0 px-3 sm:px-3.5 py-1.5 text-[11px] sm:text-xs whitespace-nowrap border transition-all cursor-pointer ${
                     active
                       ? 'bg-[#B91C1C] text-[#FFFFFF] border-[#F7D774]/60 font-semibold shadow-md shadow-[#B91C1C]/30'
                       : 'bg-[#140D0A] text-[#E2D8C9] border-[#D49B27]/20 hover:border-[#F7D774]/60 hover:text-[#FFFFFF]'
                   }`}
                 >
-                  <span>{cat.label}</span>
-                  <span className={`font-jp text-[10px] ${active ? 'text-[#FDE68A]' : 'text-[#D49B27]'}`}>
-                    {cat.jpLabel}
-                  </span>
+                  {SHORT_CATEGORY_LABELS[cat.id] ?? cat.label}
                 </button>
               );
             })}
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-[#9C8F7E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#9C8F7E] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm món theo tên hoặc mã số (Sashimi, Wagyu, Natsu Bowl, 33...)"
-                className="w-full bg-[#140D0A] border border-[#D49B27]/25 focus:border-[#F7D774] pl-10 pr-9 py-2 text-xs text-[#FFFFFF] placeholder:text-[#8C7E6E] focus:outline-none"
+                placeholder="Tìm tên món hoặc mã số..."
+                className="w-full bg-[#140D0A] border border-[#D49B27]/25 focus:border-[#F7D774] pl-9 pr-8 py-1.5 text-xs text-[#FFFFFF] placeholder:text-[#8C7E6E] focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -238,30 +208,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#F7D774] shrink-0 mr-1" />
-              {[
-                { id: 'all' as TagFilter, label: 'Tất cả' },
-                { id: 'bestseller' as TagFilter, label: 'Best Seller' },
-                { id: 'premium' as TagFilter, label: 'Premium' },
-                { id: 'chef' as TagFilter, label: "Chef's Choice" },
-                { id: 'vegetarian' as TagFilter, label: 'Chay' },
-                { id: 'gf' as TagFilter, label: 'Gluten-Free' },
-              ].map((tag) => (
-                <button
-                  key={tag.id}
-                  onClick={() => setTagFilter(tag.id)}
-                  className={`shrink-0 px-3 py-1.5 text-[11px] border transition-colors cursor-pointer ${
-                    tagFilter === tag.id
-                      ? 'border-[#F7D774] bg-[#D49B27]/20 text-[#FDE68A] font-medium'
-                      : 'border-white/10 bg-[#140D0A] text-[#B8AA99] hover:text-[#FFFFFF]'
-                  }`}
-                >
-                  {tag.label}
-                </button>
-              ))}
             </div>
           </div>
         </div>
@@ -290,17 +236,21 @@ export const MenuPage: React.FC<MenuPageProps> = ({
         )}
 
         {currentCatMeta && (
-          <div className="mb-7 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 border-b border-[#D49B27]/20 pb-4">
+          <div className="mb-5 sm:mb-7 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-2 border-b border-[#D49B27]/20 pb-3 sm:pb-4">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl text-[#FFFFFF]">
+              <h2 className="font-display text-lg sm:text-3xl text-[#FFFFFF]">
                 {currentCatMeta.label}{' '}
-                <span className="font-jp text-base text-[#F7D774] ml-2">
+                <span className="font-jp text-xs sm:text-base text-[#F7D774] ml-1 sm:ml-2">
                   {currentCatMeta.jpLabel}
                 </span>
               </h2>
-              <p className="text-xs text-[#B8AA99] mt-1">{currentCatMeta.description}</p>
+              <p className="text-xs text-[#B8AA99] mt-1 leading-relaxed">
+                {currentCatMeta.description}
+              </p>
             </div>
-            <p className="text-xs text-[#FDE68A]">Hiển thị {filteredItems.length} món có ảnh thật</p>
+            <p className="text-[11px] sm:text-xs text-[#FDE68A]">
+              Hiển thị {filteredItems.length} món có ảnh thật
+            </p>
           </div>
         )}
 
@@ -314,7 +264,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
               onClick={() => {
                 setActiveCategory('all');
                 setSearchQuery('');
-                setTagFilter('all');
               }}
               className="px-5 py-2.5 bg-[#B91C1C] text-[#FFFFFF] text-xs font-semibold uppercase tracking-wider cursor-pointer"
             >
@@ -322,7 +271,57 @@ export const MenuPage: React.FC<MenuPageProps> = ({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <>
+            {/* Mobile-only 2-column compact rounded card grid (< 768px) */}
+            <div className="grid grid-cols-2 gap-3.5 md:hidden">
+              {filteredItems.map((dish) => {
+                const hasModifiers = Boolean(dish.modifiers && dish.modifiers.length > 0);
+                return (
+                  <article
+                    key={dish.id}
+                    className="bg-[#120C09] border border-[#D49B27]/25 rounded-xl overflow-hidden flex flex-col shadow-xl shadow-black/50"
+                  >
+                    <div
+                      onClick={() => onSelectDish(dish)}
+                      className="relative aspect-[4/3] overflow-hidden cursor-pointer bg-[#0A0605]"
+                    >
+                      <img
+                        src={dish.image}
+                        alt={dish.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+
+                    <div className="px-2.5 pt-2 pb-2 flex-1 flex flex-col justify-between gap-1.5">
+                      <h3
+                        onClick={() => onSelectDish(dish)}
+                        className="font-display text-sm text-[#FAF5EC] font-medium leading-snug line-clamp-2 cursor-pointer"
+                      >
+                        {dish.name}
+                      </h3>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-display text-base text-[#F7D774] font-semibold">
+                          {formatVND(dish.price)}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => (hasModifiers ? onSelectDish(dish) : onQuickAdd(dish))}
+                          aria-label={`Thêm ${dish.name}`}
+                          className="w-8 h-8 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] text-[#FFFFFF] flex items-center justify-center shrink-0 cursor-pointer shadow-md shadow-[#B91C1C]/35"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop 3-column cards (>= 768px — unchanged) */}
+            <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredItems.map((dish) => {
               const hasModifiers = Boolean(dish.modifiers && dish.modifiers.length > 0);
               return (
@@ -342,33 +341,6 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#120C09] via-transparent to-black/35" />
-
-                    {/* Top badges */}
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-                      <span className="px-2 py-0.5 bg-[#0A0605]/85 border border-[#D49B27]/45 text-[10px] font-mono text-[#F7D774]">
-                        #{dish.code}
-                      </span>
-                      {dish.tags.includes('premium') && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gradient-to-r from-[#D49B27] to-[#F7D774] text-[#0A0605] text-[10px] font-bold uppercase tracking-wider">
-                          <Sparkles className="w-2.5 h-2.5" /> Premium
-                        </span>
-                      )}
-                      {dish.tags.includes('bestseller') && !dish.tags.includes('premium') && (
-                        <span className="px-2 py-0.5 bg-[#B91C1C] text-[10px] uppercase tracking-wider text-[#FFFFFF] font-semibold">
-                          Best Seller
-                        </span>
-                      )}
-                      {dish.tags.includes('vegetarian') && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-emerald-800/90 text-[10px] text-[#FFFFFF]">
-                          <Leaf className="w-2.5 h-2.5" /> Chay
-                        </span>
-                      )}
-                      {dish.tags.includes('spicy') && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-800/90 text-[10px] text-[#FFFFFF]">
-                          <Flame className="w-2.5 h-2.5" /> Cay
-                        </span>
-                      )}
-                    </div>
 
                     {/* Crimson Horizontal Gradient Ribbon Holding Dish Title (Post #1 Dish Cards) */}
                     <div className="absolute bottom-3 left-3 right-5 ribbon-crimson-left px-3 py-1.5">
@@ -420,7 +392,8 @@ export const MenuPage: React.FC<MenuPageProps> = ({
                 </article>
               );
             })}
-          </div>
+            </div>
+          </>
         )}
       </div>
 

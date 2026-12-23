@@ -30,6 +30,15 @@ export const Navbar: React.FC<NavbarProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileMenuOpen]);
+
   const navLinks: { id: PageRoute; label: string; jp: string }[] = [
     { id: 'home', label: 'Trang Chủ', jp: 'ホーム' },
     { id: 'menu', label: 'Thực Đơn & Đặt Món', jp: 'お品書き' },
@@ -147,58 +156,73 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </header>
 
-      {/* Mobile Fullscreen Navigation Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden bg-[#0A0605]/98 backdrop-blur-xl flex flex-col justify-between p-6 animate-fade-up">
-          <div className="flex items-center justify-between border-b border-[#D49B27]/25 pb-4">
-            <JapaOfficialLogo className="h-9" />
+      {/* Mobile Slide-In Navigation Drawer (Right -> Left) */}
+      <div
+        aria-hidden={!mobileMenuOpen}
+        className={`fixed inset-0 z-50 lg:hidden transition-[visibility] duration-[380ms] ${
+          mobileMenuOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        {/* Backdrop */}
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className={`absolute inset-0 bg-black/65 backdrop-blur-xs transition-opacity duration-[380ms] ease-out ${
+            mobileMenuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        {/* Sliding Drawer Panel */}
+        <aside
+          className={`relative ml-auto h-full w-[86vw] max-w-sm bg-[#0A0605]/98 backdrop-blur-xl border-l border-[#D49B27]/25 shadow-2xl shadow-black/90 flex flex-col p-5 sm:p-6 transform-gpu transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            mobileMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-[#D49B27]/25 pb-3.5 sm:pb-4">
+            <JapaOfficialLogo className="h-8 sm:h-9" />
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="p-2 text-[#F7D774] border border-[#D49B27]/40 cursor-pointer"
+              className="p-2 text-[#F7D774] border border-[#D49B27]/40 hover:border-[#F7D774] cursor-pointer transition-colors"
+              aria-label="Đóng menu"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <nav className="flex flex-col gap-6 my-auto">
+          <nav className="flex flex-col gap-4 sm:gap-5 mt-8">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNav(link.id)}
-                className="flex items-baseline justify-between border-b border-white/10 pb-3 text-left cursor-pointer"
+                className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-3 text-left cursor-pointer"
               >
                 <span
-                  className={`font-display text-3xl ${
+                  className={`font-display text-lg sm:text-2xl leading-snug ${
                     currentPage === link.id ? 'text-[#F7D774]' : 'text-[#F5F2EB]'
                   }`}
                 >
                   {link.label}
                 </span>
-                <span className="font-jp text-xs text-[#B8AA99]">{link.jp}</span>
+                <span className="font-jp text-[11px] sm:text-xs text-[#B8AA99] shrink-0">
+                  {link.jp}
+                </span>
               </button>
             ))}
             <button
               onClick={() => handleNav('orders')}
-              className="flex items-baseline justify-between border-b border-white/10 pb-3 text-left cursor-pointer"
+              className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-3 text-left cursor-pointer"
             >
               <span
-                className={`font-display text-3xl ${
+                className={`font-display text-lg sm:text-2xl leading-snug ${
                   currentPage === 'orders' ? 'text-[#F7D774]' : 'text-[#F5F2EB]'
                 }`}
               >
                 Đơn Hàng &amp; Đặt Bàn ({ordersCount})
               </span>
-              <span className="font-jp text-xs text-[#B8AA99]">履歴</span>
+              <span className="font-jp text-[11px] sm:text-xs text-[#B8AA99] shrink-0">履歴</span>
             </button>
           </nav>
-
-          <div className="pt-4 border-t border-[#D49B27]/25 text-xs text-[#B8AA99] space-y-1">
-            <p className="text-[#F5F2EB] font-medium">{JAPA_INFO.address}</p>
-            <p>Giờ mở cửa: {JAPA_INFO.shortHours}</p>
-            <p className="text-[#F7D774]">Hotline &amp; Zalo: {JAPA_INFO.phone}</p>
-          </div>
-        </div>
-      )}
+        </aside>
+      </div>
     </>
   );
 };

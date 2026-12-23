@@ -208,7 +208,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
           <div className="text-center space-y-3 border-b border-[#C8A267]/20 pb-6">
             <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
             <p className="font-jp text-xs text-[#C8A267] tracking-[0.3em]">ご予約承りました</p>
-            <h1 className="font-display text-3xl sm:text-4xl text-[#FAF7F2]">
+            <h1 className="font-display text-2xl sm:text-4xl text-[#FAF7F2]">
               Đặt Bàn Thành Công!
             </h1>
             <p className="text-sm text-[#A69C8E]">
@@ -282,8 +282,8 @@ export const ReservePage: React.FC<ReservePageProps> = ({
             <Sparkles className="w-4 h-4" />
             <span>Đặt Bàn JAPA Đà Nẵng &bull; ご予約</span>
           </div>
-          <div className="ribbon-brush-crimson py-2.5 px-6">
-            <h1 className="font-editorial italic font-bold text-3xl sm:text-5xl text-[#FEF3C7]">
+          <div className="ribbon-brush-crimson py-2.5 px-4 sm:px-6">
+            <h1 className="font-editorial italic font-bold text-2xl sm:text-5xl text-[#FEF3C7]">
               Đặt Bàn Trước &mdash; Tặng Hàu Nướng
             </h1>
           </div>
@@ -306,7 +306,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                 <span className="w-7 h-7 bg-[#C8A267] text-[#0E0D0C] text-xs font-bold flex items-center justify-center">
                   1
                 </span>
-                <h2 className="font-display text-2xl text-[#FAF7F2]">
+                <h2 className="font-display text-xl sm:text-2xl text-[#FAF7F2]">
                   Chọn Số Khách, Ngày &amp; Khung Giờ
                 </h2>
               </div>
@@ -421,7 +421,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                 <span className="w-7 h-7 bg-[#C8A267] text-[#0E0D0C] text-xs font-bold flex items-center justify-center">
                   2
                 </span>
-                <h2 className="font-display text-2xl text-[#FAF7F2]">
+                <h2 className="font-display text-xl sm:text-2xl text-[#FAF7F2]">
                   Không Gian &amp; Trải Nghiệm Tại JAPA
                 </h2>
               </div>
@@ -497,7 +497,7 @@ export const ReservePage: React.FC<ReservePageProps> = ({
                 <span className="w-7 h-7 bg-[#C8A267] text-[#0E0D0C] text-xs font-bold flex items-center justify-center">
                   3
                 </span>
-                <h2 className="font-display text-2xl text-[#FAF7F2]">Thông Tin Liên Hệ</h2>
+                <h2 className="font-display text-xl sm:text-2xl text-[#FAF7F2]">Thông Tin Liên Hệ</h2>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
