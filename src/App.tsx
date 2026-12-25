@@ -126,7 +126,7 @@ export function App() {
 
     fetchPromos()
       .then((promos) => {
-        if (active && promos.length > 0) {
+        if (active) {
           const map: Record<string, PromoItem> = {};
           promos.forEach((p) => {
             map[p.code] = p;

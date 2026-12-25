@@ -23,6 +23,7 @@ import {
   Link2,
   Image as ImageIcon,
   Star,
+  Menu,
 } from 'lucide-react';
 import type {
   CategoryId,
@@ -157,6 +158,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
   const [promos, setPromos] = useState<PromoItem[]>([]);
   const [reviews, setReviews] = useState<GuestReview[]>([]);
   const [reviewAvg, setReviewAvg] = useState<number>(0);
+  const [mobileAdminMenuOpen, setMobileAdminMenuOpen] = useState(false);
 
   // Filters
   const [orderSearch, setOrderSearch] = useState('');
@@ -589,17 +591,17 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
   if (!adminUser || !token) {
     return (
       <div className="min-h-screen bg-[#0A0605] flex items-center justify-center p-4 relative overflow-hidden">
-        <div className="w-full max-w-md bg-[#140D0A] border border-[#D49B27]/35 shadow-2xl p-8 space-y-6 animate-fade-up">
-          <div className="text-center space-y-3 border-b border-white/10 pb-6">
+        <div className="w-full max-w-md bg-[#140D0A] border border-[#D49B27]/35 shadow-2xl p-5 sm:p-8 space-y-5 sm:space-y-6 animate-fade-up">
+          <div className="text-center space-y-2.5 sm:space-y-3 border-b border-white/10 pb-5 sm:pb-6">
             <div className="flex justify-center">
-              <JapaOfficialLogo className="h-11" />
+              <JapaOfficialLogo className="h-9 sm:h-11" />
             </div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#B91C1C]/20 border border-[#D49B27]/40 text-[11px] uppercase tracking-[0.2em] text-[#F7D774]">
+            <div className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 bg-[#B91C1C]/20 border border-[#D49B27]/40 text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#F7D774]">
               <Lock className="w-3 h-3" />
               <span>Cổng Quản Trị Nội Bộ</span>
             </div>
-            <h1 className="font-display text-3xl text-[#FFFFFF]">Đăng Nhập Admin</h1>
-            <p className="text-xs text-[#A69C8E]">
+            <h1 className="font-display text-2xl sm:text-3xl text-[#FFFFFF]">Đăng Nhập Admin</h1>
+            <p className="text-[11px] sm:text-xs text-[#A69C8E]">
               Vui lòng đăng nhập bằng tài khoản quản trị để truy cập bảng điều khiển JAPA Restaurant.
             </p>
           </div>
@@ -673,12 +675,59 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
     );
   }
 
+  const adminTabs = [
+    { id: 'orders' as AdminTab, label: `Đơn Hàng (${orders.length})`, icon: ShoppingBag },
+    {
+      id: 'reservations' as AdminTab,
+      label: `Đặt Bàn (${reservations.length})`,
+      icon: Calendar,
+    },
+    {
+      id: 'menu' as AdminTab,
+      label: `Thực Đơn (${menuItems.length})`,
+      icon: UtensilsCrossed,
+    },
+    { id: 'promos' as AdminTab, label: `Mã Ưu Đãi (${promos.length})`, icon: Tag },
+    { id: 'reviews' as AdminTab, label: `Đánh Giá (${reviews.length})`, icon: Star },
+  ];
+  const currentTabMeta = adminTabs.find((t) => t.id === activeTab) ?? adminTabs[0];
+
   // ==================== AUTHENTICATED ADMIN DASHBOARD ====================
   return (
     <div className="min-h-screen bg-[#0A0605] text-[#F5F0E6] pb-16">
       {/* Top Admin Header */}
       <header className="sticky top-0 z-30 bg-[#120C09]/95 backdrop-blur-md border-b border-[#D49B27]/25">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        {/* Mobile 1-row sleek header (< 640px) */}
+        <div className="sm:hidden px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <JapaOfficialLogo className="h-7 shrink-0" />
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[9px] uppercase tracking-[0.14em] text-[#F7D774] border border-[#D49B27]/35 bg-[#0A0605] shrink-0">
+              <ShieldCheck className="w-2.5 h-2.5" />
+              Admin
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              onClick={() => void loadDashboardData(token)}
+              disabled={loadingData}
+              aria-label="Làm mới dữ liệu"
+              className="p-2 border border-white/15 text-[#E2D8C9] hover:border-[#F7D774] hover:text-[#F7D774] transition-colors cursor-pointer"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingData ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              onClick={() => setMobileAdminMenuOpen(true)}
+              aria-label="Mở menu quản trị"
+              className="p-2 border border-[#D49B27]/40 text-[#F7D774] hover:border-[#F7D774] transition-colors cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Desktop header (>= 640px — unchanged) */}
+        <div className="hidden sm:flex max-w-7xl mx-auto px-6 lg:px-8 py-3.5 flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <JapaOfficialLogo className="h-9" />
             <div className="pl-3.5 border-l border-[#D49B27]/30">
@@ -698,7 +747,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs border border-white/15 hover:border-[#F7D774] text-[#E2D8C9] hover:text-[#F7D774] transition-colors cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Làm mới</span>
+              <span>Làm mới</span>
             </button>
             <button
               onClick={() => onNavigate('home')}
@@ -718,6 +767,87 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
         </div>
       </header>
 
+      {/* Mobile Slide-In Admin Drawer (Right -> Left) */}
+      <div
+        aria-hidden={!mobileAdminMenuOpen}
+        className={`fixed inset-0 z-50 sm:hidden transition-[visibility] duration-[360ms] ${
+          mobileAdminMenuOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
+        }`}
+      >
+        <div
+          onClick={() => setMobileAdminMenuOpen(false)}
+          className={`absolute inset-0 bg-black/65 backdrop-blur-xs transition-opacity duration-[360ms] ease-out ${
+            mobileAdminMenuOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+
+        <aside
+          className={`relative ml-auto h-full w-[82vw] max-w-xs bg-[#0A0605]/98 backdrop-blur-xl border-l border-[#D49B27]/30 shadow-2xl shadow-black/90 flex flex-col justify-between p-5 transform-gpu transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            mobileAdminMenuOpen ? 'translate-x-0' : 'translate-x-full'
+          }`}
+        >
+          <div className="space-y-5">
+            <div className="flex items-center justify-between border-b border-[#D49B27]/25 pb-3.5">
+              <JapaOfficialLogo className="h-8" />
+              <button
+                onClick={() => setMobileAdminMenuOpen(false)}
+                aria-label="Đóng menu quản trị"
+                className="p-2 text-[#F7D774] border border-[#D49B27]/40 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <nav className="flex flex-col gap-2">
+              {adminTabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setMobileAdminMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider border text-left transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#B91C1C] border-[#F7D774]/60 text-white'
+                        : 'bg-[#140D0A] border-white/10 text-[#C7BEB0] hover:border-[#D49B27]/50 hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => {
+                setMobileAdminMenuOpen(false);
+                onNavigate('home');
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs border border-[#D49B27]/40 text-[#FDE68A] hover:bg-[#D49B27] hover:text-[#0A0605] transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Trang khách</span>
+            </button>
+            <button
+              onClick={() => {
+                setMobileAdminMenuOpen(false);
+                handleLogout();
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs bg-[#B91C1C] hover:bg-[#991B1B] text-white transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Đăng xuất</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+
       {/* Feedback Toast */}
       {feedback && (
         <div
@@ -736,80 +866,89 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#A69C8E]">
-              <span>Tổng Doanh Thu</span>
-              <TrendingUp className="w-4 h-4 text-[#F7D774]" />
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-5 sm:pt-8 space-y-5 sm:space-y-8">
+        {/* KPI Cards (Desktop only — hidden on mobile for clean focus) */}
+        <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-3 sm:p-5 space-y-1 sm:space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-[#A69C8E]">
+              <span className="truncate">Tổng Doanh Thu</span>
+              <TrendingUp className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F7D774] shrink-0" />
             </div>
-            <p className="font-display text-2xl text-[#F7D774] font-semibold">
+            <p className="font-display text-lg sm:text-2xl text-[#F7D774] font-semibold leading-tight">
               {formatVND(stats.revenue)}
             </p>
-            <p className="text-[11px] text-[#8C7E6E]">Tính trên các đơn không hủy</p>
+            <p className="text-[10px] sm:text-[11px] text-[#8C7E6E] leading-snug">
+              Tính trên các đơn không hủy
+            </p>
           </div>
 
-          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#A69C8E]">
-              <span>Đơn Đặt Món</span>
-              <ShoppingBag className="w-4 h-4 text-[#F7D774]" />
+          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-3 sm:p-5 space-y-1 sm:space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-[#A69C8E]">
+              <span className="truncate">Đơn Đặt Món</span>
+              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F7D774] shrink-0" />
             </div>
-            <p className="font-display text-2xl text-[#FFFFFF] font-semibold">
+            <p className="font-display text-lg sm:text-2xl text-[#FFFFFF] font-semibold leading-tight">
               {stats.totalOrders}{' '}
-              <span className="text-xs font-sans text-amber-400 font-normal">
+              <span className="block sm:inline text-[10px] sm:text-xs font-sans text-amber-400 font-normal mt-0.5 sm:mt-0">
                 ({stats.activeOrders} đang xử lý)
               </span>
             </p>
-            <p className="text-[11px] text-[#8C7E6E]">Giao hàng, mang đi &amp; tại bàn</p>
+            <p className="text-[10px] sm:text-[11px] text-[#8C7E6E] leading-snug">
+              Giao hàng, mang đi &amp; tại bàn
+            </p>
           </div>
 
-          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#A69C8E]">
-              <span>Lịch Đặt Bàn</span>
-              <Calendar className="w-4 h-4 text-[#F7D774]" />
+          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-3 sm:p-5 space-y-1 sm:space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-[#A69C8E]">
+              <span className="truncate">Lịch Đặt Bàn</span>
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F7D774] shrink-0" />
             </div>
-            <p className="font-display text-2xl text-[#FFFFFF] font-semibold">
+            <p className="font-display text-lg sm:text-2xl text-[#FFFFFF] font-semibold leading-tight">
               {reservations.length}{' '}
-              <span className="text-xs font-sans text-emerald-400 font-normal">
+              <span className="block sm:inline text-[10px] sm:text-xs font-sans text-emerald-400 font-normal mt-0.5 sm:mt-0">
                 ({stats.activeReservations} sắp tới)
               </span>
             </p>
-            <p className="text-[11px] text-[#8C7E6E]">187 Đường 30/4, Đà Nẵng</p>
+            <p className="text-[10px] sm:text-[11px] text-[#8C7E6E] leading-snug">
+              187 Đường 30/4, Đà Nẵng
+            </p>
           </div>
 
-          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-5 space-y-1.5">
-            <div className="flex items-center justify-between text-xs text-[#A69C8E]">
-              <span>Thực Đơn Đang Bán</span>
-              <UtensilsCrossed className="w-4 h-4 text-[#F7D774]" />
+          <div className="bg-[#140D0A] border border-[#D49B27]/25 p-3 sm:p-5 space-y-1 sm:space-y-1.5">
+            <div className="flex items-center justify-between gap-1 text-[11px] sm:text-xs text-[#A69C8E]">
+              <span className="truncate">Thực Đơn Đang Bán</span>
+              <UtensilsCrossed className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#F7D774] shrink-0" />
             </div>
-            <p className="font-display text-2xl text-[#FFFFFF] font-semibold">
+            <p className="font-display text-lg sm:text-2xl text-[#FFFFFF] font-semibold leading-tight">
               {stats.availableDishes}{' '}
-              <span className="text-xs font-sans text-[#A69C8E] font-normal">
+              <span className="text-[10px] sm:text-xs font-sans text-[#A69C8E] font-normal">
                 / {menuItems.length} món
               </span>
             </p>
-            <p className="text-[11px] text-[#8C7E6E]">{promos.length} mã ưu đãi đang bật</p>
+            <p className="text-[10px] sm:text-[11px] text-[#8C7E6E] leading-snug">
+              {promos.length} mã ưu đãi đang bật
+            </p>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-white/10 pb-3">
-          {[
-            { id: 'orders' as AdminTab, label: `Đơn Hàng (${orders.length})`, icon: ShoppingBag },
-            {
-              id: 'reservations' as AdminTab,
-              label: `Đặt Bàn (${reservations.length})`,
-              icon: Calendar,
-            },
-            {
-              id: 'menu' as AdminTab,
-              label: `Thực Đơn (${menuItems.length})`,
-              icon: UtensilsCrossed,
-            },
-            { id: 'promos' as AdminTab, label: `Mã Ưu Đãi (${promos.length})`, icon: Tag },
-            { id: 'reviews' as AdminTab, label: `Đánh Giá (${reviews.length})`, icon: Star },
-          ].map((tab) => {
+        {/* Mobile active section bar (< 640px) */}
+        <div className="sm:hidden flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F7D774]">
+            <currentTabMeta.icon className="w-4 h-4" />
+            <span>{currentTabMeta.label}</span>
+          </div>
+          <button
+            onClick={() => setMobileAdminMenuOpen(true)}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] border border-[#D49B27]/35 text-[#E2D8C9] hover:text-[#F7D774] cursor-pointer"
+          >
+            <Menu className="w-3.5 h-3.5" />
+            <span>Chuyển mục</span>
+          </button>
+        </div>
+
+        {/* Desktop Navigation Tabs (>= 640px — unchanged) */}
+        <div className="hidden sm:flex flex-wrap gap-2 border-b border-white/10 pb-3">
+          {adminTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -870,7 +1009,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
                   return (
                     <div
                       key={order.id}
-                      className="bg-[#140D0A] border border-[#D49B27]/25 p-5 space-y-4"
+                      className="bg-[#140D0A] border border-[#D49B27]/25 p-3.5 sm:p-5 space-y-3 sm:space-y-4"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3.5">
                         <div className="space-y-1">
@@ -1015,7 +1154,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
                   return (
                     <div
                       key={res.id}
-                      className="bg-[#140D0A] border border-[#D49B27]/25 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+                      className="bg-[#140D0A] border border-[#D49B27]/25 p-3.5 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4"
                     >
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
@@ -1111,26 +1250,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
                 return (
                   <div
                     key={dish.id}
-                    className={`bg-[#140D0A] border p-3.5 flex items-center gap-3.5 ${
+                    className={`bg-[#140D0A] border p-2.5 sm:p-3.5 flex items-center gap-2.5 sm:gap-3.5 ${
                       available ? 'border-white/12' : 'border-red-500/30 opacity-75'
                     }`}
                   >
                     <img
                       src={dish.image}
                       alt={dish.name}
-                      className="w-16 h-16 object-cover border border-white/10 shrink-0"
+                      className="w-14 h-14 sm:w-16 sm:h-16 object-cover border border-white/10 shrink-0"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 bg-white/5 text-[#F7D774]">
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 bg-white/5 text-[#F7D774] shrink-0">
                           #{dish.code}
                         </span>
-                        <p className="text-sm font-medium text-white truncate">{dish.name}</p>
+                        <p className="text-xs sm:text-sm font-medium text-white truncate">{dish.name}</p>
                       </div>
-                      <p className="text-xs text-[#F7D774] font-semibold mt-0.5">
+                      <p className="text-[11px] sm:text-xs text-[#F7D774] font-semibold mt-0.5">
                         {formatVND(dish.price)}
                       </p>
-                      <p className="text-[11px] text-[#8C7E6E] truncate">{dish.shortDesc}</p>
+                      <p className="text-[10px] sm:text-[11px] text-[#8C7E6E] truncate">{dish.shortDesc}</p>
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
@@ -1367,10 +1506,10 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl bg-[#140D0A] border border-[#D49B27]/40 p-6 space-y-5 my-auto"
+            className="w-full max-w-xl bg-[#140D0A] border border-[#D49B27]/40 p-4 sm:p-6 space-y-4 sm:space-y-5 my-auto"
           >
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-display text-2xl text-[#F7D774]">
+              <h3 className="font-display text-xl sm:text-2xl text-[#F7D774]">
                 {editingDishId ? 'Chỉnh Sửa Món Ăn' : 'Thêm Món Mới'}
               </h3>
               <button

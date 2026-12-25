@@ -325,7 +325,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {Object.values(PROMO_CODES).map((p) => (
+                {Object.values(promoMap).map((p) => (
                   <button
                     key={p.code}
                     type="button"
