@@ -278,7 +278,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onDataChanged 
       setAdminUser(user);
     } catch (err) {
       if (err instanceof TypeError) {
-        setLoginError('Không kết nối được tới Backend API (kiểm tra server đang chạy ở port 4000).');
+        setLoginError('Không kết nối được tới Backend API (kiểm tra server Backend hoặc cấu hình CORS).');
       } else {
         setLoginError(err instanceof Error ? err.message : 'Đăng nhập thất bại.');
       }

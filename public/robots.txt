@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /orders
 
-Sitemap: https://japa.vn/sitemap.xml
+Sitemap: https://japarestaurant.com/sitemap.xml
